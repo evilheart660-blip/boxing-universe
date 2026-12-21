@@ -20,6 +20,11 @@ func _ready() -> void:
 	_show_menu()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _mode == "menu":
+		get_tree().quit()
+
+
 # ---------------------------------------------------------------- save
 
 const SAVE_PATH := "user://career.json"
@@ -171,7 +176,7 @@ func _show_settings() -> void:
 		_career["settings"]["difficulty"] = _diff)
 
 	var arenas := ["championship", "stadium", "club", "underground", "gym", "outdoor", "tournament"]
-	var a_idx := max(0, arenas.find(_arena))
+	var a_idx: int = max(0, arenas.find(_arena))
 	var abtn := _mk_btn("ARENA: " + _arena.to_upper(), Vector2(120, 150), Vector2(360, 56), Callable())
 	panel.add_child(abtn)
 	abtn.pressed.connect(func() -> void:

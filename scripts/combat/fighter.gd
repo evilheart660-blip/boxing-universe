@@ -161,7 +161,6 @@ func _process_dodge(delta: float) -> void:
 func _process_down(delta: float) -> void:
 	getup_timer -= delta
 	if getup_timer <= 0.0:
-		knockdowns += 1
 		_state(State.GETUP)
 
 

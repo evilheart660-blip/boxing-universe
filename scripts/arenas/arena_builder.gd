@@ -87,8 +87,8 @@ func _cyl(parent: Node3D, radius: float, height: float, pos: Vector3, m: Materia
 
 
 func _build_floor(pal: Dictionary) -> void:
-	var floor := _box(self, Vector3(46, 0.2, 46), Vector3(0, -0.1, 0), _mat(pal["floor"], 0.9))
-	floor.name = "Floor"
+	var ground := _box(self, Vector3(46, 0.2, 46), Vector3(0, -0.1, 0), _mat(pal["floor"], 0.9))
+	ground.name = "Floor"
 
 
 func _build_ring(pal: Dictionary) -> void:

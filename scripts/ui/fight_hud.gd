@@ -151,15 +151,17 @@ func _build_joystick() -> void:
 
 func _on_joy_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		if event.pressed:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
 			_joy_active = 0
-			_update_joy(event.position)
+			_update_joy(mb.position)
 		else:
 			_joy_active = -1
 			_joy_vec = Vector2.ZERO
 			_joy_knob.position = Vector2(85, 85)
 	elif event is InputEventMouseMotion and _joy_active >= 0:
-		_update_joy(event.position)
+		var mm := event as InputEventMouseMotion
+		_update_joy(mm.position)
 
 
 func _update_joy(pos: Vector2) -> void:

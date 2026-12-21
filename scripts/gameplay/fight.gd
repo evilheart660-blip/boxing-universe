@@ -167,10 +167,15 @@ func _toggle_pause() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		_toggle_pause()
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and k.keycode == KEY_ESCAPE:
+			_toggle_pause()
+
+
+func _notification(what: int) -> void:
 	# Android back button
-	if event is InputEventKey and event.pressed and event.keycode == KEY_BACK:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if _paused:
 			get_tree().quit()
 		else:
@@ -300,7 +305,7 @@ func _clamp_ring(f: BxFighter) -> void:
 
 func _animate_visuals(delta: float) -> void:
 	if p_visual:
-		var moving := Vector2(player.velocity.x, player.velocity.z).length() / max(0.1, player.walk_speed)
+		var moving: float = Vector2(player.velocity.x, player.velocity.z).length() / max(0.1, player.walk_speed)
 		p_visual.animate(_t, clampf(moving, 0.0, 1.0), _punch_phase, _punch_hand, player.guard_holding, player.is_down(), 0.0, player.duck_amount)
 		p_visual.flash(player.hit_flash)
 		if player.state == BxFighter.State.HURT:
@@ -310,7 +315,7 @@ func _animate_visuals(delta: float) -> void:
 		else:
 			p_visual.set_expression("normal")
 	if e_visual:
-		var moving_e := Vector2(enemy.velocity.x, enemy.velocity.z).length() / max(0.1, enemy.walk_speed)
+		var moving_e: float = Vector2(enemy.velocity.x, enemy.velocity.z).length() / max(0.1, enemy.walk_speed)
 		var e_hand := -1
 		var e_phase := 0.0
 		if enemy.state == BxFighter.State.ATTACK:

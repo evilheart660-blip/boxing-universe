@@ -67,7 +67,7 @@ static func make(i: int) -> Dictionary:
 		"hair": HAIR[(i * 2 + 1) % HAIR.size()],
 		"headband": (i % 4) == 0,
 		"record": "%d-%d-%d" % [max(0, (base_overall - 50) / 2 + i % 5), max(0, (i * 3) % 9), i % 3],
-		"bio": "A %s %s who fights out of %s." % [arch, div.lower(), HOMETOWNS[i % HOMETOWNS.size()]],
+		"bio": "A %s %s who fights out of %s." % [arch, div.to_lower(), HOMETOWNS[i % HOMETOWNS.size()]],
 		"preferred": _preferred(arch),
 	}
 
