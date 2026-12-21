@@ -1,0 +1,174 @@
+extends SceneTree
+## Headless test runner. Run: godot --headless --path . -s res://tests/test_runner.gd
+## Prints TEST lines and exits non-zero on any failure.
+
+var fails: int = 0
+var passes: int = 0
+
+
+func check(cond: bool, name: String, detail: String = "") -> void:
+	if cond:
+		passes += 1
+		print("TEST PASS  %s %s" % [name, detail])
+	else:
+		fails += 1
+		print("TEST FAIL  %s %s" % [name, detail])
+
+
+func _initialize() -> void:
+	print("TEST START godot=%s" % Engine.get_version_info()["string"])
+	_test_library()
+	_test_roster()
+	_test_punch_library()
+	test_fight()
+	print("TEST SUMMARY pass=%d fail=%d" % [passes, fails])
+	quit(1 if fails > 0 else 0)
+
+
+func _test_library() -> void:
+	var p := BxPunches.get_punch("jab")
+	check(p["id"] == "jab", "punch_library_jab", "damage=%s" % str(p["damage"]))
+	check(BxPunches.all_ids().size() == 8, "punch_library_count", "n=%d" % BxPunches.all_ids().size())
+	# every punch must differ in at least one combat property
+	var sig := {}
+	for id in BxPunches.all_ids():
+		var q := BxPunches.get_punch(id)
+		sig["%s|%s|%s|%s|%s|%s|%s" % [q["startup"], q["active"], q["recovery"], q["reach"], q["stamina_cost"], q["damage"], q["counter_vuln"]]] = true
+	check(sig.size() == 8, "punch_profiles_distinct", "distinct=%d" % sig.size())
+
+
+func _test_roster() -> void:
+	var r := BxRoster.all()
+	check(r.size() == 56, "roster_count", "n=%d" % r.size())
+	var names := {}
+	var faces := {}
+	for f in r:
+		names[f["name"]] = true
+		faces["%s|%s|%s|%s" % [f["skin"], f["trunks"], f["gloves"], f["hair"]]] = true
+	check(names.size() == 56, "roster_unique_names", "unique=%d" % names.size())
+	check(faces.size() >= 20, "roster_distinct_looks", "looks=%d" % faces.size())
+	var archs := {}
+	for f in r:
+		archs[f["archetype"]] = true
+	check(archs.size() == 7, "roster_archetypes", "n=%d" % archs.size())
+	var has_real := false
+	for n in names.keys():
+		if str(n) in ["Muhammad Ali", "Mike Tyson", "Manny Pacquiao", "Floyd Mayweather"]:
+			has_real = true
+	check(not has_real, "roster_no_real_boxers")
+
+
+func _test_punch_library() -> void:
+	# punch balance sanity: heavier punches cost more stamina and hit harder
+	var jab := BxPunches.get_punch("jab")
+	var upp := BxPunches.get_punch("uppercut_r")
+	check(upp["damage"] > jab["damage"] and upp["stamina_cost"] > jab["stamina_cost"], "punch_weight_ordering", "jab=%s upp=%s" % [str(jab["damage"]), str(upp["damage"])])
+	check(upp["recovery"] > jab["recovery"], "punch_recovery_ordering")
+	check(jab["reach"] > upp["reach"], "punch_reach_ordering")
+
+
+func test_fight() -> void:
+	var fight_scene = load("res://scenes/fight.tscn")
+	check(fight_scene != null, "fight_scene_loads")
+	if fight_scene == null:
+		return
+	var fight: BxFight = fight_scene.instantiate()
+	fight.player_profile = BxRoster.all()[0].duplicate()
+	fight.player_profile["name"] = "YOU"
+	fight.enemy_profile = BxRoster.all()[5].duplicate()
+	fight.difficulty = "normal"
+	fight.arena_style = "championship"
+	root.add_child(fight)
+	check(fight.player != null and fight.enemy != null, "fighters_spawned")
+	check(fight.player.opponent == fight.enemy and fight.enemy.opponent == fight.player, "opponents_linked")
+	check(fight.ai != null, "ai_attached")
+	check(fight.hud != null, "hud_attached")
+	check(fight.arena != null, "arena_built")
+	check(fight.p_visual != null and fight.e_visual != null and fight.p_visual._built, "visuals_built")
+	check(fight.arena.get_node_or_null("Canvas") != null, "arena_canvas")
+	check(fight.cam != null and fight.cam.current, "camera_current")
+
+	# start the fight instantly, then drive it manually
+	fight.phase = "fight"
+	fight.phase_time = 0.0
+	var start_hp := fight.enemy.health
+	# player throws a jab in range
+	fight.player.global_position = Vector3(0, 0.9, 1.0)
+	fight.enemy.global_position = Vector3(0, 0.9, 0.0)
+	var ok := fight.player.start_punch("straight")
+	check(ok, "punch_starts")
+	check(fight.player.state == BxFighter.State.ATTACK, "state_attack")
+	# simulate the punch timeline to completion (startup 0.14 + active 0.06 + recovery 0.26)
+	for i in range(60):
+		fight.player._physics_process(0.01)
+	check(fight.enemy.health < start_hp or fight.enemy.state == BxFighter.State.HURT, "punch_hits_enemy", "enemy_hp=%s" % str(fight.enemy.health))
+
+	# guard blocks
+	fight.player.state = BxFighter.State.IDLE
+	fight.enemy.health = 100.0
+	fight.enemy.state = BxFighter.State.IDLE
+	fight.enemy.set_guard(true, false)
+	var blocked := fight.enemy.receive_punch(fight.player, 10.0, BxPunches.get_punch("jab"))
+	check(blocked, "guard_blocks_head_punch")
+	check(fight.enemy.health >= 99.0, "guard_reduces_damage", "hp=%s" % str(fight.enemy.health))
+	# body block does not block head punch
+	fight.enemy.set_guard(true, true)
+	var blocked2 := fight.enemy.receive_punch(fight.player, 10.0, BxPunches.get_punch("jab"))
+	check(not blocked2, "body_guard_does_not_block_head")
+
+	# dodge moves sideways
+	fight.player.state = BxFighter.State.IDLE
+	fight.player.stamina = 100.0
+	fight.player.dodge_cooldown = 0.0
+	var before := fight.player.global_position
+	fight.player.set_dodge(1)
+	for i in range(40):
+		fight.player._physics_process(0.01)
+	check(fight.player.global_position.distance_to(before) > 0.5, "dodge_moves", "dist=%.2f" % fight.player.global_position.distance_to(before))
+
+	# stamina drops on punch and regenerates
+	fight.player.state = BxFighter.State.IDLE
+	fight.player.stamina = 100.0
+	fight.player.start_punch("hook_r")
+	check(fight.player.stamina < 100.0, "stamina_cost_applied", "stamina=%s" % str(fight.player.stamina))
+	fight.player.state = BxFighter.State.IDLE
+	for i in range(100):
+		fight.player._physics_process(0.01)
+	check(fight.player.stamina > 95.0, "stamina_regens", "stamina=%.1f" % fight.player.stamina)
+
+	# AI throws punches over time
+	fight.enemy.state = BxFighter.State.IDLE
+	fight.enemy.stamina = 100.0
+	fight.enemy.global_position = Vector3(0, 0.9, 0.0)
+	fight.player.global_position = Vector3(0, 0.9, 1.2)
+	fight.ai._think = 0.0
+	var seen_attack := false
+	for i in range(600):
+		fight.ai._physics_process(0.01)
+		fight.enemy._physics_process(0.01)
+		if fight.enemy.state == BxFighter.State.ATTACK:
+			seen_attack = true
+	check(seen_attack, "ai_throws_punches")
+
+	# knockdown -> DOWN state -> getup
+	fight.enemy.state = BxFighter.State.IDLE
+	fight.enemy.guard_holding = false
+	fight.enemy.health = 1.0
+	fight.enemy.receive_punch(fight.player, 50.0, BxPunches.get_punch("hook_r"))
+	check(fight.enemy.state == BxFighter.State.DOWN, "knockdown_state")
+	check(fight.enemy.knockdowns_suffered >= 1, "knockdown_counted")
+
+	# match end + signal
+	var got := []
+	fight.fight_finished.connect(func(r: Dictionary) -> void: got.append(r))
+	fight._end_fight("player", "TKO")
+	check(fight.phase == "over", "fight_over_phase")
+	check(got.size() == 1 and got[0]["winner"] == "player", "fight_finished_signal")
+	check(fight.hud._msg.text.length() > 0, "result_shown")
+
+	# cleanup
+	fight.queue_free()
+
+
+func _process(_delta: float) -> bool:
+	return false

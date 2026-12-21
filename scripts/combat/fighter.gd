@@ -1,0 +1,279 @@
+class_name BxFighter
+extends CharacterBody3D
+## A boxer: movement, stamina, guard, dodge, and the punch state machine.
+## Used by both the player (input) and the AI (decision) so both obey the same rules.
+
+signal punch_started(punch_id: String, denied: bool)
+signal punch_hit(target: BxFighter, damage: float, blocked: bool, punch_id: String)
+signal knocked_down
+signal got_up
+
+enum State {IDLE, ATTACK, DODGE, HURT, DOWN, GETUP}
+
+@export var is_player: bool = false
+@export var archetype: String = "balanced"
+@export var fighter_name: String = "Boxer"
+@export var max_health: float = 100.0
+@export var max_stamina: float = 100.0
+@export var walk_speed: float = 3.4
+@export var turn_speed: float = 8.0
+@export var power: float = 1.0
+@export var speed: float = 1.0
+@export var chin: float = 1.0
+@export var reach_bonus: float = 0.0
+@export var opponent: BxFighter = null
+
+var health: float = 100.0
+var stamina: float = 100.0
+var state: State = State.IDLE
+var state_time: float = 0.0
+var current_punch: Dictionary = {}
+var punch_timer: float = 0.0
+var punch_landed: bool = false
+var guard_holding: bool = false
+var guard_type: int = 0            ## 0 = high block, 1 = body block
+var guard_stamina_timer: float = 0.0
+var dodge_dir: int = 0             ## -1 left, +1 right, 0 none
+var duck_amount: float = 0.0
+var dodge_cooldown: float = 0.0
+var hit_flash: float = 0.0
+var knockouts: int = 0
+var rounds_won: int = 0
+var knockdowns_suffered: int = 0
+var getup_timer: float = 0.0
+var combo_count: int = 0
+var combo_timer: float = 0.0
+var last_counter_bonus: float = 0.0
+var facing_dir: Vector3 = Vector3.FORWARD
+
+const DODGE_TIME := 0.28
+const DODGE_STAMINA := 6.0
+const DODGE_DIST := 1.15
+const HURT_TIME := 0.18
+const GETUP_TIME := 1.6
+const GUARD_DRAIN := 3.0
+const STAMINA_REGEN := 16.0
+const STAMINA_REGEN_GUARD := 5.0
+const STAMINA_REGEN_REST := 24.0
+
+var _dodge_origin: Vector3 = Vector3.ZERO
+var _dodge_target: Vector3 = Vector3.ZERO
+
+
+func _ready() -> void:
+	health = max_health
+	stamina = max_stamina
+	add_to_group("bx_fighter")
+	if not is_player and opponent == null:
+		pass
+
+
+func _physics_process(delta: float) -> void:
+	state_time += delta
+	_update_timers(delta)
+	match state:
+		State.IDLE:
+			_process_idle(delta)
+		State.ATTACK:
+			_process_attack(delta)
+		State.DODGE:
+			_process_dodge(delta)
+		State.HURT:
+			if state_time >= HURT_TIME:
+				_state(State.IDLE)
+		State.DOWN:
+			_process_down(delta)
+		State.GETUP:
+			if state_time >= GETUP_TIME:
+				_state(State.IDLE)
+				got_up.emit()
+	move_and_slide()
+
+
+func _update_timers(delta: float) -> void:
+	hit_flash = max(0.0, hit_flash - delta * 4.0)
+	dodge_cooldown = max(0.0, dodge_cooldown - delta)
+	combo_timer = max(0.0, combo_timer - delta)
+	if combo_timer <= 0.0:
+		combo_count = 0
+	if state != State.ATTACK and state != State.DODGE:
+		var regen := STAMINA_REGEN
+		if guard_holding:
+			regen = STAMINA_REGEN_GUARD
+		if state == State.DOWN or state == State.GETUP:
+			regen = STAMINA_REGEN_REST
+		stamina = min(max_stamina, stamina + regen * delta)
+	duck_amount = move_toward(duck_amount, 0.0, delta * 4.0)
+
+
+func _state(s: State) -> void:
+	state = s
+	state_time = 0.0
+
+
+func _process_idle(delta: float) -> void:
+	# guard drains a little stamina while held
+	if guard_holding:
+		guard_stamina_timer += delta
+		if guard_stamina_timer > 0.5:
+			stamina = max(0.0, stamina - GUARD_DRAIN * delta)
+			if stamina <= 0.0:
+				guard_holding = false
+				guard_stamina_timer = 0.0
+	else:
+		guard_stamina_timer = 0.0
+
+	# face the opponent
+	if opponent:
+		var to := opponent.global_position - global_position
+		to.y = 0.0
+		if to.length() > 0.05:
+			facing_dir = to.normalized()
+			var target_yaw := atan2(facing_dir.x, facing_dir.z)
+			rotation.y = lerp_angle(rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
+
+	# dodge cooldown
+	if dodge_cooldown <= 0.0 and dodge_dir != 0:
+		_start_dodge(dodge_dir)
+
+
+func _process_attack(delta: float) -> void:
+	punch_timer -= delta
+	var startup: float = current_punch.get("startup", 0.1)
+	var active: float = current_punch.get("active", 0.06)
+	var recovery: float = current_punch.get("recovery", 0.2)
+	# active window: try to land
+	if punch_timer <= active + recovery and punch_timer > recovery and not punch_landed:
+		_try_hit()
+	if punch_timer <= 0.0:
+		punch_landed = false
+		_state(State.IDLE)
+
+
+func _process_dodge(delta: float) -> void:
+	var k: float = clampf(state_time / DODGE_TIME, 0.0, 1.0)
+	global_position = _dodge_origin.lerp(_dodge_target, ease(k, 0.4))
+	if k >= 1.0:
+		dodge_dir = 0
+		_state(State.IDLE)
+
+
+func _process_down(delta: float) -> void:
+	getup_timer -= delta
+	if getup_timer <= 0.0:
+		knockdowns += 1
+		_state(State.GETUP)
+
+
+## ---- actions -------------------------------------------------------------
+
+func start_punch(punch_id: String) -> bool:
+	if state != State.IDLE:
+		return false
+	var p := BxPunches.get_punch(punch_id)
+	if stamina < p["stamina_cost"] * 0.5:
+		punch_started.emit(punch_id, true)
+		return false
+	guard_holding = false
+	current_punch = p
+	punch_landed = false
+	punch_timer = p["startup"] + p["active"] + p["recovery"]
+	stamina = max(0.0, stamina - p["stamina_cost"])
+	_state(State.ATTACK)
+	punch_started.emit(punch_id, false)
+	return true
+
+
+func set_guard(holding: bool, body: bool = false) -> void:
+	if state != State.IDLE:
+		return
+	guard_holding = holding
+	guard_type = 1 if body else 0
+
+
+func set_dodge(dir: int) -> void:
+	if state != State.IDLE or dodge_cooldown > 0.0:
+		return
+	if stamina < DODGE_STAMINA:
+		return
+	dodge_dir = dir
+	dodge_cooldown = DODGE_TIME + 0.25
+
+
+func _start_dodge(dir: int) -> void:
+	stamina = max(0.0, stamina - DODGE_STAMINA)
+	guard_holding = false
+	var right := Vector3(-facing_dir.z, 0.0, facing_dir.x)
+	_dodge_origin = global_position
+	_dodge_target = global_position + right * float(dir) * DODGE_DIST
+	_state(State.DODGE)
+
+
+func _try_hit() -> void:
+	if opponent == null or opponent.is_down():
+		return
+	if opponent.global_position.distance_to(global_position) > current_punch.get("reach", 1.2) + reach_bonus:
+		return
+	punch_landed = true
+	var dmg: float = current_punch.get("damage", 5.0) * power
+	var blocked := opponent.receive_punch(self, dmg, current_punch)
+	punch_hit.emit(opponent, dmg, blocked, current_punch.get("id", ""))
+
+
+## Called on the defender. Returns true if the punch was blocked.
+func receive_punch(attacker: BxFighter, damage: float, punch: Dictionary) -> bool:
+	if state == State.DOWN or state == State.GETUP:
+		return false
+	# dodging away from the punch's side?
+	if state == State.DODGE:
+		return false
+	var target_is_body: bool = int(punch.get("target", 0)) == 1
+	var blocked := false
+	if guard_holding:
+		if target_is_body and guard_type == 1:
+			blocked = true
+		elif not target_is_body and guard_type == 0:
+			blocked = true
+	if blocked:
+		var gd: float = punch.get("guard_damage", 1.0)
+		health = max(0.0, health - gd * 0.5)
+		stamina = max(0.0, stamina - gd)
+		hit_flash = 0.5
+		if health <= 0.0:
+			_knock_down()
+		return true
+	# counter bonus: attacker is vulnerable during their recovery
+	var counter_mult := 1.0
+	if attacker != null and attacker.state == State.ATTACK and attacker.punch_timer < attacker.current_punch.get("recovery", 0.2):
+		counter_mult = 1.25
+	damage = damage * counter_mult / chin
+	health = max(0.0, health - damage)
+	hit_flash = 1.0
+	stamina = max(0.0, stamina - 3.0)
+	if health <= 0.0:
+		_knock_down()
+	else:
+		_state(State.HURT)
+	return false
+
+
+func _knock_down() -> void:
+	state = State.DOWN
+	state_time = 0.0
+	getup_timer = GETUP_TIME
+	guard_holding = false
+	knockdowns_suffered += 1
+	state_time = 0.0
+	knocked_down.emit()
+
+
+func is_down() -> bool:
+	return state == State.DOWN or state == State.GETUP
+
+
+func reset_for_round() -> void:
+	health = max_health
+	stamina = max_stamina
+	guard_holding = false
+	knockdowns_suffered = 0
+	_state(State.IDLE)
