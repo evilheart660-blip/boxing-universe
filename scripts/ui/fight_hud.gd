@@ -260,8 +260,8 @@ func _build_punches() -> void:
 	var g := _mk_button("GUARD", Vector2(210, 80), 54, Color(0.15, 0.6, 0.35, 0.55))
 	lc.add_child(g)
 	_guard_btn = g
-	g.button_down.connect(func() -> void: guard_changed.emit(true, false))
-	g.button_up.connect(func() -> void: guard_changed.emit(false, false))
+	g.pressed.connect(func() -> void: guard_changed.emit(true, false))
+	g.released.connect(func() -> void: guard_changed.emit(false, false))
 	var dl := _mk_button("<", Vector2(30, 40), 38, Color(0.4, 0.4, 0.5, 0.5))
 	lc.add_child(dl)
 	dl.pressed.connect(func() -> void: dodge_pressed.emit(-1))

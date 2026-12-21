@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 	var to_target := target.global_position - owner_fighter.global_position
 	to_target.y = 0.0
 	var dir_to := to_target.normalized() if to_target.length() > 0.01 else Vector3.FORWARD
-	var desired_range: float = d["range"] * ARCHETYPES[archetype]["range"]
+	var desired_range: float = ARCHETYPES[archetype]["range"]
 
 	# ---- movement: close to the desired range, strafe otherwise
 	_strafe_timer -= delta

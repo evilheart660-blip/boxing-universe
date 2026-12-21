@@ -28,8 +28,10 @@ static func all() -> Array:
 static func make(i: int) -> Dictionary:
 	var arch: String = ARCHETYPES[i % ARCHETYPES.size()]
 	var div: String = DIVISIONS[i % DIVISIONS.size()]
-	var fname: String = FIRST[i % FIRST.size()]
-	var lname: String = LAST[(i * 7 + 3) % LAST.size()]
+	# second cycle (i >= 30) shifts the first name so no two fighters share a full name
+	var cyc: int = i / FIRST.size()
+	var fname: String = FIRST[(i + cyc * 11) % FIRST.size()]
+	var lname: String = LAST[(i * 7 + 3 + cyc * 5) % LAST.size()]
 	var nick: String = NICK[(i * 5 + 1) % NICK.size()]
 	var country: String = COUNTRIES[i % COUNTRIES.size()]
 	var base_overall: int = 58 + (i * 13) % 32   # 58..89
