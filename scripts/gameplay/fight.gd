@@ -39,6 +39,7 @@ var _round_kd_p: int = 0
 var _round_kd_e: int = 0
 var _paused: bool = false
 var pause_layer: CanvasLayer
+var _built: bool = false
 
 
 func _ready() -> void:
@@ -46,6 +47,9 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	if _built:
+		return
+	_built = true
 	arena = BxArena.new()
 	arena.style = arena_style
 	add_child(arena)
