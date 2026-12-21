@@ -40,6 +40,7 @@ var _round_kd_e: int = 0
 var _paused: bool = false
 var pause_layer: CanvasLayer
 var _built: bool = false
+var audio: BxAudio
 
 
 func _ready() -> void:
@@ -107,6 +108,13 @@ func _build() -> void:
 
 	player.knocked_down.connect(_on_player_kd)
 	enemy.knocked_down.connect(_on_enemy_kd)
+
+	audio = BxAudio.new()
+	audio.name = "Audio"
+	add_child(audio)
+	player.punch_hit.connect(_on_punch_landed)
+	enemy.punch_hit.connect(_on_punch_landed)
+	audio.on_bell()
 
 	phase = "intro"
 	phase_time = 0.0
@@ -205,13 +213,30 @@ func _on_dodge_pressed(dir: int) -> void:
 	player.set_dodge(dir)
 
 
+func _on_punch_landed(_target: BxFighter, _damage: float, blocked: bool, punch_id: String) -> void:
+	var p := BxPunches.get_punch(punch_id)
+	if audio:
+		audio.on_punch(p, blocked, not blocked)
+	if not blocked:
+		_cam_mode = "close"
+		get_tree().create_timer(0.45).timeout.connect(func() -> void:
+			if is_inside_tree() and phase != "over":
+				_cam_mode = "gameplay")
+
+
 func _on_player_kd() -> void:
+	if audio:
+		audio.on_knockdown()
+	_cam_mode = "cinematic"
 	_round_kd_e += 1
 	if _round_kd_e >= MAX_KD_PER_ROUND:
 		_end_fight("enemy", "TKO")
 
 
 func _on_enemy_kd() -> void:
+	if audio:
+		audio.on_knockdown()
+	_cam_mode = "cinematic"
 	_round_kd_p += 1
 	if _round_kd_p >= MAX_KD_PER_ROUND:
 		_end_fight("player", "TKO")
@@ -342,6 +367,8 @@ func _update_camera(delta: float) -> void:
 		target_pos = Vector3(mid.x * 0.2, 4.6, 8.6)
 	elif _cam_mode == "close":
 		target_pos = Vector3(mid.x * 0.5, 2.2, 4.2)
+	elif _cam_mode == "cinematic":
+		target_pos = Vector3(mid.x * 0.5 + 2.6, 1.9, 3.6)
 	elif _cam_mode == "broadcast":
 		target_pos = Vector3(mid.x * 0.4, 5.2, 8.4)
 	cam.position = cam.position.lerp(target_pos, clampf(delta * 2.4, 0.0, 1.0))
@@ -350,6 +377,9 @@ func _update_camera(delta: float) -> void:
 
 
 func _end_round() -> void:
+	if audio:
+		audio.on_bell()
+	_cam_mode = "broadcast"
 	hud.show_message("ROUND %d END" % round_num)
 	if player.health > enemy.health:
 		_p_wins += 1
@@ -375,5 +405,6 @@ func _end_fight(winner: String, method: String) -> void:
 	player.reset_for_round()
 	enemy.reset_for_round()
 	ai.set_physics_process(false)
+	_cam_mode = "cinematic"
 	hud.show_message("KNOCKOUT!" if method == "TKO" else "WINNER: %s" % ("YOU" if winner == "player" else ("DRAW" if winner == "draw" else str(enemy_profile.get("name", "OPPONENT")))))
 	fight_finished.emit({"winner": winner, "method": method, "rounds": round_num})
