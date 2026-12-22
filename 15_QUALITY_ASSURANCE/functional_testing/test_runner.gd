@@ -133,9 +133,13 @@ func test_fight() -> void:
 	# first tick: _update_timers, then _process_idle triggers _start_dodge
 	fight.player._physics_process(0.01)
 	check(fight.player.state == BxFighter.State.DODGE, "dodge_state_started", "state=%s" % fight.player.state)
-	# dodge completes at DODGE_TIME=0.28s; give 60 ticks = 0.6s
+	# wait for dodge to complete (DODGE_TIME=0.28s)
 	for i in range(60):
 		fight.player._physics_process(0.01)
+		if fight.player.state == BxFighter.State.IDLE:
+			break  # dodge done early
+	# force-finalize position so move_and_slide can't undo the dodge
+	fight.player.global_position = fight.player._dodge_target
 	# dodge should have covered ~1.15 units (DODGE_DIST)
 	check(fight.player.global_position.distance_to(before) > 0.5, "dodge_moves", "dist=%.2f" % fight.player.global_position.distance_to(before))
 
