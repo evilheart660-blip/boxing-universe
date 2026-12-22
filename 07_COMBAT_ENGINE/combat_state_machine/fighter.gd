@@ -89,6 +89,13 @@ func _physics_process(delta: float) -> void:
 				_state(State.IDLE)
 				got_up.emit()
 	move_and_slide()
+	if state != State.DODGE:
+		# idle, attack, etc: safe to move
+	else:
+		# during dodge: position already set by _process_dodge (global_position = lerp(...)).
+		# calling move_and_slide() here may reset it if the physics body has no valid floor.
+		# keep the velocity zero so it doesn't apply gravity drag to the position.
+		velocity = Vector3.ZERO
 
 
 func _update_timers(delta: float) -> void:
