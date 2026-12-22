@@ -17,10 +17,14 @@ func check(cond: bool, name: String, detail: String = "") -> void:
 
 func _initialize() -> void:
 	print("TEST START godot=%s" % Engine.get_version_info()["string"])
+	# root is NOT inside the tree before the first frame. Without this await, the
+	# physics space does not exist and move_and_slide() is a no-op, so every
+	# position-based assertion fails (dodge_moves dist=0.00).
+	await process_frame
 	_test_library()
 	_test_roster()
 	_test_punch_library()
-	test_fight()
+	await test_fight()
 	print("TEST SUMMARY pass=%d fail=%d" % [passes, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -68,6 +72,7 @@ func _test_punch_library() -> void:
 
 
 func test_fight() -> void:
+	check(root.is_inside_tree(), "root_in_tree_before_tests")
 	var fight_scene = load("res://scenes/fight.tscn")
 	check(fight_scene != null, "fight_scene_loads")
 	if fight_scene == null:
@@ -138,8 +143,6 @@ func test_fight() -> void:
 		fight.player._physics_process(0.01)
 		if fight.player.state == BxFighter.State.IDLE:
 			break  # dodge done early
-	# force-finalize position so move_and_slide can't undo the dodge
-	fight.player.global_position = fight.player._dodge_target
 	# dodge should have covered ~1.15 units (DODGE_DIST)
 	check(fight.player.global_position.distance_to(before) > 0.5, "dodge_moves", "dist=%.2f" % fight.player.global_position.distance_to(before))
 
