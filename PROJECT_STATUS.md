@@ -4,24 +4,47 @@ Engine: Godot 4.4.1 (verified `4.4.1.stable.official.49a5bc7b6` in the sandbox)
 Repository: https://github.com/evilheart660-blip/boxing-universe
 Target: Android APK (landscape), mobile renderer with Compatibility fallback
 
-## Current milestone: Phase 1-2 foundation (playable boxing core)
+## Architecture: 19-phase modular pipeline
 
-| System | Status | Evidence |
-|---|---|---|
-| Godot project + main menu | Done | `scenes/main.tscn`, `scripts/main.gd` |
-| Ring/arena (7 styles) | Done | `scripts/arenas/arena_builder.gd` |
-| Fighter controller (move, guard, dodge, punch state machine) | Done | `scripts/combat/fighter.gd` |
-| Punch data system (8 distinct punches) | Done | `scripts/combat/punch_library.gd` |
-| Procedural 3D boxer visuals | Done | `scripts/combat/boxer_visual.gd` |
-| Opponent AI (4 difficulties, 7 archetypes) | Done | `scripts/ai/boxer_ai.gd` |
-| HUD (touch joystick + punch/guard/dodge buttons) | Done | `scripts/ui/fight_hud.gd` |
-| Fight loop (rounds, timer, knockdowns, result) | Done | `scripts/gameplay/fight.gd` |
-| Roster (56 fictional fighters) | Done | `scripts/data/roster.gd` |
-| Save system (safe write + backup) | Done | `scripts/main.gd` |
-| Headless tests | In progress | `tests/test_runner.gd` |
-| Android APK export | Not started | — |
-| Career / training / equipment / localization / online | Not started | — |
+Master Control (00) orchestrates 18 production/QA phases. Every phase owns its
+directory and a PHASE.md contract: Input, Output, Dependencies, Quality Gate,
+Integration Contract, Revision System. Cross-phase edits go through phase 14.
+Full registry: `00_MASTER_CONTROL/PHASE_MANIFEST.md`.
+
+## Phase status
+
+| Phase | Dir | Status | Key evidence |
+|---|---|---|---|
+| 00 Master control | `00_MASTER_CONTROL/` | Active | PHASE_MANIFEST.md, main.gd (menu + save) |
+| 01 Game architecture | `01_GAME_ARCHITECTURE/` | Done | project.godot (Jolt, mobile, 60 tick), scene map |
+| 02 Asset production | `02_ASSET_PRODUCTION/` | In progress | license whitelist: MIT/CC0/CC-BY only |
+| 03 World production | `03_WORLD_PRODUCTION/` | Done (7 styles) | arena_maker/arena_builder.gd |
+| 04 Character production | `04_CHARACTER_PRODUCTION/` | Done (procedural) | fighter_maker/boxer_visual.gd |
+| 05 Animation studio | `05_ANIMATION_STUDIO/` | Pending | — |
+| 06 Physics & movement | `06_PHYSICS_AND_MOVEMENT/` | Done (Jolt) | project.godot physics block |
+| 07 Combat engine | `07_COMBAT_ENGINE/` | Done (core) | fighter.gd, punch_library.gd, fight.gd |
+| 08 AI department | `08_AI_DEPARTMENT/` | Done (4 diff, 7 archetypes) | opponent_ai/boxer_ai.gd |
+| 09 Gameplay systems | `09_GAMEPLAY_SYSTEMS/` | Roster done | customization_system/roster.gd (56 fighters) |
+| 10 UI/UX studio | `10_UI_UX_STUDIO/` | Done (HUD) | hud_maker/fight_hud.gd |
+| 11 Audio studio | `11_AUDIO_STUDIO/` | Done (procedural) | audio_director/audio_director.gd |
+| 12 Camera & cinematics | `12_CAMERA_AND_CINEMATICS/` | Partial (impact cam) | in fight.gd |
+| 13 Rendering & VFX | `13_RENDERING_AND_VFX/` | Config done | mobile renderer, MSAA |
+| 14 Integration engine | `14_INTEGRATION_ENGINE/` | Active | tagged green builds |
+| 15 Quality assurance | `15_QUALITY_ASSURANCE/` | Active | functional_testing/test_runner.gd (34 pass / 1 fail) |
+| 16 Optimization | `16_OPTIMIZATION/` | Not started | — |
+| 17 Build & release | `17_BUILD_AND_RELEASE/` | Not started | — |
+| 18 Documentation | `18_DOCUMENTATION_AND_MEMORY/` | Active | this file, phase reports |
+
+## Recent fixes
+
+- Dodge never triggered: `set_dodge()` set the cooldown before the idle loop
+  could start the dodge, so the gate always failed. Now `set_dodge()` starts
+  the dodge immediately (commit b85c376).
+- Impact camera: null-tree guard on `create_timer` inside punch callbacks.
+- Arena/HUD/visual build made explicit and idempotent for headless tests (ceab0f2).
+- 19-phase modular restructure (00-18) with per-phase PHASE.md contracts (commit 3333ea8).
 
 ## How to run
-- Headless tests: `godot --headless --path . -s res://tests/test_runner.gd`
+
+- Headless tests: `godot --headless --path . -s res://15_QUALITY_ASSURANCE/functional_testing/test_runner.gd`
 - Main scene: `godot --headless --path . --quit-after 60`
