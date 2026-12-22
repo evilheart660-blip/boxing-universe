@@ -197,6 +197,7 @@ func set_dodge(dir: int) -> void:
 		return
 	dodge_dir = dir
 	dodge_cooldown = DODGE_TIME + 0.25
+	_start_dodge(dir)
 
 
 func _start_dodge(dir: int) -> void:

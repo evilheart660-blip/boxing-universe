@@ -223,9 +223,10 @@ func _on_punch_landed(_target: BxFighter, _damage: float, blocked: bool, punch_i
 		audio.on_punch(p, blocked, not blocked)
 	if not blocked:
 		_cam_mode = "close"
-		get_tree().create_timer(0.45).timeout.connect(func() -> void:
-			if is_inside_tree() and phase != "over":
-				_cam_mode = "gameplay")
+		if is_inside_tree() and get_tree() != null:
+			get_tree().create_timer(0.45).timeout.connect(func() -> void:
+				if is_inside_tree() and phase != "over":
+					_cam_mode = "gameplay")
 
 
 func _on_player_kd() -> void:
