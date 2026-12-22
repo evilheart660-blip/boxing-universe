@@ -119,14 +119,17 @@ func test_fight() -> void:
 	var blocked2 := fight.enemy.receive_punch(fight.player, 10.0, BxPunches.get_punch("jab"))
 	check(not blocked2, "body_guard_does_not_block_head")
 
-	# dodge moves sideways
+	# dodge moves sideways — dodge starts on the next idle tick after set_dodge
 	fight.player.state = BxFighter.State.IDLE
 	fight.player.stamina = 100.0
 	fight.player.dodge_cooldown = 0.0
+	fight.player.dodge_dir = 0   # clear any residual
 	var before := fight.player.global_position
 	fight.player.set_dodge(1)
-	for i in range(40):
+	# dodge starts ~DODGE_TIME (0.28s) later, completes at 0.28s; give 60 ticks = 0.6s
+	for i in range(60):
 		fight.player._physics_process(0.01)
+	# dodge should have covered ~1.15 units (DODGE_DIST)
 	check(fight.player.global_position.distance_to(before) > 0.5, "dodge_moves", "dist=%.2f" % fight.player.global_position.distance_to(before))
 
 	# stamina drops on punch and regenerates

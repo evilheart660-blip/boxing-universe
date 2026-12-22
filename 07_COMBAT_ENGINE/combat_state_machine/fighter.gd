@@ -132,9 +132,10 @@ func _process_idle(delta: float) -> void:
 			var target_yaw := atan2(facing_dir.x, facing_dir.z)
 			rotation.y = lerp_angle(rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
 
-	# dodge cooldown
-	if dodge_cooldown <= 0.0 and dodge_dir != 0:
+	# pending dodge request from set_dodge(): start it now
+	if dodge_dir != 0 and dodge_cooldown <= 0.0:
 		_start_dodge(dodge_dir)
+		return
 
 
 func _process_attack(delta: float) -> void:
@@ -196,8 +197,9 @@ func set_dodge(dir: int) -> void:
 	if stamina < DODGE_STAMINA:
 		return
 	dodge_dir = dir
-	dodge_cooldown = DODGE_TIME + 0.25
-	_start_dodge(dir)
+	# Cooldown > 0 prevents _process_idle from calling _start_dodge this frame.
+	# On the next idle frame (when cooldown hits 0), _process_idle starts the dodge.
+	dodge_cooldown = DODGE_TIME
 
 
 func _start_dodge(dir: int) -> void:
