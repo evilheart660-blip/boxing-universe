@@ -124,7 +124,7 @@ func test_fight() -> void:
 	var blocked2 := fight.enemy.receive_punch(fight.player, 10.0, BxPunches.get_punch("jab"))
 	check(not blocked2, "body_guard_does_not_block_head")
 
-	# dodge moves sideways — dodge starts on the next idle tick after set_dodge
+	# dodge moves sideways -- dodge starts on the next idle tick after set_dodge
 	fight.player.state = BxFighter.State.IDLE
 	fight.player.stamina = 100.0
 	fight.player.dodge_cooldown = 0.0

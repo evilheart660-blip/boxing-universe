@@ -89,12 +89,9 @@ func _physics_process(delta: float) -> void:
 				_state(State.IDLE)
 				got_up.emit()
 	move_and_slide()
-	if state != State.DODGE:
-		# idle, attack, etc: safe to move
-	else:
-		# during dodge: position already set by _process_dodge (global_position = lerp(...)).
-		# calling move_and_slide() here may reset it if the physics body has no valid floor.
-		# keep the velocity zero so it doesn't apply gravity drag to the position.
+	if state == State.DODGE:
+		# Position is set by _process_dodge(). move_and_slide() may reset it if
+		# the physics body has no valid floor, so cancel velocity to avoid drag.
 		velocity = Vector3.ZERO
 
 
@@ -205,7 +202,7 @@ func set_dodge(dir: int) -> void:
 	if stamina < DODGE_STAMINA:
 		return
 	dodge_dir = dir
-	# Do NOT set dodge_cooldown here — the caller (test or gameplay) manages it.
+	# Do NOT set dodge_cooldown here -- the caller (test or gameplay) manages it.
 	# _process_idle will start the dodge on the next idle tick when
 	# dodge_dir != 0 and dodge_cooldown <= 0.0.
 
