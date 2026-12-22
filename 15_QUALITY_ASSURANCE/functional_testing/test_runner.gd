@@ -129,7 +129,11 @@ func test_fight() -> void:
 	fight.player.rotation.y = 0.0  # face -Z so right cross = +X
 	var before := fight.player.global_position
 	fight.player.set_dodge(1)
-	# dodge starts on next idle tick, completes at DODGE_TIME=0.28s; give 60 ticks = 0.6s
+	check(fight.player.dodge_dir == 1, "dodge_dir_queued", "dodge_dir=%d" % fight.player.dodge_dir)
+	# first tick: _update_timers, then _process_idle triggers _start_dodge
+	fight.player._physics_process(0.01)
+	check(fight.player.state == BxFighter.State.DODGE, "dodge_state_started", "state=%s" % fight.player.state)
+	# dodge completes at DODGE_TIME=0.28s; give 60 ticks = 0.6s
 	for i in range(60):
 		fight.player._physics_process(0.01)
 	# dodge should have covered ~1.15 units (DODGE_DIST)
