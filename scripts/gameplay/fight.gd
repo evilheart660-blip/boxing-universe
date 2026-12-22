@@ -54,6 +54,7 @@ func _build() -> void:
 	arena = BxArena.new()
 	arena.style = arena_style
 	add_child(arena)
+	arena.build()
 
 	# camera
 	cam = Camera3D.new()
@@ -75,6 +76,7 @@ func _build() -> void:
 	p_visual = BxBoxerVisual.new()
 	_apply_look(p_visual, player_profile)
 	player.add_child(p_visual)
+	p_visual.build()
 
 	# enemy
 	enemy = BxFighter.new()
@@ -85,6 +87,7 @@ func _build() -> void:
 	e_visual = BxBoxerVisual.new()
 	_apply_look(e_visual, enemy_profile)
 	enemy.add_child(e_visual)
+	e_visual.build()
 
 	player.opponent = enemy
 	enemy.opponent = player
@@ -99,6 +102,7 @@ func _build() -> void:
 
 	hud = BxHud.new()
 	add_child(hud)
+	hud.build()
 	hud.setup(player, enemy, str(player_profile.get("name", "YOU")), str(enemy_profile.get("name", "OPPONENT")), rounds_total)
 	hud.punch_pressed.connect(_on_punch_pressed)
 	hud.guard_changed.connect(_on_guard_changed)

@@ -40,9 +40,17 @@ var _guard_btn: TouchScreenButton
 var _punch_btns: Dictionary = {}
 var _right_cluster: Control
 var _left_cluster: Control
+var _built: bool = false
 
 
 func _ready() -> void:
+	build()
+
+
+func build() -> void:
+	if _built:
+		return
+	_built = true
 	layer = 10
 	_build_top()
 	_build_joystick()

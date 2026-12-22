@@ -14,6 +14,7 @@ var _t: float = 0.0
 var _crowd_root: Node3D
 var _spotlights: Array = []
 var _crowd: Array = []
+var _built: bool = false
 
 
 func _ready() -> void:
@@ -21,6 +22,9 @@ func _ready() -> void:
 
 
 func build() -> void:
+	if _built:
+		return
+	_built = true
 	for c in get_children():
 		c.queue_free()
 	_crowd.clear()
