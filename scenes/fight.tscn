@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3 uid="uid://bxfight000002"]
 
-[ext_resource type="Script" path="res://scripts/gameplay/fight.gd" id="1"]
+[ext_resource type="Script" path="res://07_COMBAT_ENGINE/combat_director/fight.gd" id="1"]
 
 [node name="Fight" type="Node3D"]
 script = ExtResource("1")
