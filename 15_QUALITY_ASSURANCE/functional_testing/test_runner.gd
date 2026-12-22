@@ -124,9 +124,12 @@ func test_fight() -> void:
 	fight.player.stamina = 100.0
 	fight.player.dodge_cooldown = 0.0
 	fight.player.dodge_dir = 0   # clear any residual
+	# ensure facing_dir is set so dodge side vector isn't zero
+	fight.player.facing_dir = Vector3(0.0, 0.0, 1.0)
+	fight.player.rotation.y = 0.0  # face -Z so right cross = +X
 	var before := fight.player.global_position
 	fight.player.set_dodge(1)
-	# dodge starts ~DODGE_TIME (0.28s) later, completes at 0.28s; give 60 ticks = 0.6s
+	# dodge starts on next idle tick, completes at DODGE_TIME=0.28s; give 60 ticks = 0.6s
 	for i in range(60):
 		fight.player._physics_process(0.01)
 	# dodge should have covered ~1.15 units (DODGE_DIST)
