@@ -197,14 +197,16 @@ func set_dodge(dir: int) -> void:
 	if stamina < DODGE_STAMINA:
 		return
 	dodge_dir = dir
-	# Cooldown > 0 prevents _process_idle from calling _start_dodge this frame.
-	# On the next idle frame (when cooldown hits 0), _process_idle starts the dodge.
-	dodge_cooldown = DODGE_TIME
+	# Do NOT set dodge_cooldown here — the caller (test or gameplay) manages it.
+	# _process_idle will start the dodge on the next idle tick when
+	# dodge_dir != 0 and dodge_cooldown <= 0.0.
 
 
 func _start_dodge(dir: int) -> void:
 	stamina = max(0.0, stamina - DODGE_STAMINA)
 	guard_holding = false
+	dodge_dir = dir
+	dodge_cooldown = DODGE_TIME + 0.25   # cooldown only set when dodge actually starts
 	var right := Vector3(-facing_dir.z, 0.0, facing_dir.x)
 	_dodge_origin = global_position
 	_dodge_target = global_position + right * float(dir) * DODGE_DIST
