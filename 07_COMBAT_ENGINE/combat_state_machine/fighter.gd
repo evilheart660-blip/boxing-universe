@@ -58,6 +58,7 @@ const STAMINA_REGEN_REST := 24.0
 
 var _dodge_origin: Vector3 = Vector3.ZERO
 var _dodge_target: Vector3 = Vector3.ZERO
+var _dodge_remaining: float = 0.0  ## seconds until dodge finishes
 
 
 func _ready() -> void:
@@ -153,7 +154,7 @@ func _process_attack(delta: float) -> void:
 
 func _process_dodge(delta: float) -> void:
 	var k: float = clampf(state_time / DODGE_TIME, 0.0, 1.0)
-	global_position = _dodge_origin.lerp(_dodge_target, ease(k, 0.4))
+	global_position = _dodge_origin.lerp(_dodge_target, smoothstep(0.0, 1.0, k))
 	if k >= 1.0:
 		dodge_dir = 0
 		_state(State.IDLE)
