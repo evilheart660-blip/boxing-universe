@@ -88,6 +88,7 @@ func test_fight() -> void:
 	if fight.player == null:
 		fight._build()
 	await process_frame
+	await process_frame
 	check(fight.player != null and fight.enemy != null, "fighters_spawned")
 	check(fight.player.opponent == fight.enemy and fight.enemy.opponent == fight.player, "opponents_linked")
 	check(fight.ai != null, "ai_attached")
