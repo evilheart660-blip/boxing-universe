@@ -21,7 +21,7 @@ func _initialize() -> void:
 		var sn := AnimationNodeAnimation.new(); sn.animation = nm; sm.add_node(nm, sn)
 	tr.tree_root = sm
 	tr.active = true
-	var pb := tr.get("parameters/playback")
+	var pb: AnimationNodeStateMachinePlayback = tr.get("parameters/playback")
 	print("A type=", pb.get_class(), " cur=", pb.get_current_node())
 	pb.travel(&"punch_jab")
 	tr.advance(0.05)
