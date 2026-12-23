@@ -91,6 +91,10 @@ func _build_transitions(sm: AnimationNodeStateMachine) -> void:
 
 
 func _create_clips() -> void:
+	# Godot 4: an AnimationPlayer stores clips in an AnimationLibrary; there is
+	# no add_animation() on the player itself.
+	var lib := AnimationLibrary.new()
+	_player.add_animation_library(&"", lib)
 	# Clips animate the visual root's transform (bob / lean / wind-up). Every
 	# clip carries a real track so the tree never "starts with no Tweeners".
 	for c in CLIPS:
@@ -110,14 +114,7 @@ func _create_clips() -> void:
 			a.track_insert_key(ti, 0.0, Vector3(0, 0, 0))
 			a.track_insert_key(ti, dur * 0.35, Vector3(0, 0.02, 0.10))
 			a.track_insert_key(ti, dur, Vector3(0, 0, 0))
-		# Event: frame-exact hit window for punch clips (Call Method track).
-		if c in ONESHOTS and _fighter != null:
-			var mt := a.add_track(Animation.TYPE_METHOD)
-			a.track_set_path(mt, _tree.get_path_to(_fighter) if _tree else NodePath("."))
-			# method track callbacks fire during playback; gameplay already owns
-			# hit detection, so this track is diagnostics only.
-			a.track_insert_key(mt, dur * 0.35, {"method": &"anim_impact_mark", "args": [String(c)]})
-		_player.add_animation(c, a)
+		lib.add_animation(c, a)
 
 
 func _source_path() -> String:
