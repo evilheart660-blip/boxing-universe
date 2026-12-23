@@ -87,7 +87,10 @@ func test_fight() -> void:
 	# SceneTree._initialize runs before the root is in the tree, so _ready() may be deferred
 	if fight.player == null:
 		fight._build()
-	await process_frame
+	# Force AnimationTree to process and initialize (needs ENTER_TREE + active + advance)
+	for i in 4:
+		fight.p_anim._tree.advance(0.0)
+		fight.e_anim._tree.advance(0.0)
 	await process_frame
 	check(fight.player != null and fight.enemy != null, "fighters_spawned")
 	check(fight.player.opponent == fight.enemy and fight.enemy.opponent == fight.player, "opponents_linked")
