@@ -14,7 +14,6 @@ func _initialize() -> void:
 	print("DIAG active=", a._tree.active, " root=", a._tree.tree_root, " sm_class=", a._tree.tree_root.get_class() if a._tree.tree_root else "null")
 	print("DIAG anim_player=", a._tree.anim_player, " resolves=", a._tree.get_node_or_null(a._tree.anim_player) != null)
 	print("DIAG clips=", a._player.get_animation_list())
-	print("DIAG invalid=", a._tree.is_state_invalid(), " reason=", a._tree.get_invalid_state_reason())
 	print("DIAG pass0=", a._tree.get_last_process_pass(), " state=", a.get_current_state())
 	a._tree.advance(0.05)
 	print("DIAG pass1=", a._tree.get_last_process_pass(), " state=", a.get_current_state())
