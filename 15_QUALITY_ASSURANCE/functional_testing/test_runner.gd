@@ -87,12 +87,6 @@ func test_fight() -> void:
 	# SceneTree._initialize runs before the root is in the tree, so _ready() may be deferred
 	if fight.player == null:
 		fight._build()
-	# Force AnimationTree to process and initialize (needs ENTER_TREE + active + advance)
-	for i in 4:
-		fight.p_anim._tree.advance(0.0)
-		fight.e_anim._tree.advance(0.0)
-	await process_frame
-	print("DEBUG p_anim active=", fight.p_anim._tree.active, " cur=", fight.p_anim.get_current_state(), " pb playing=", fight.p_anim._playback.is_playing() if fight.p_anim._playback else "null")
 	check(fight.player != null and fight.enemy != null, "fighters_spawned")
 	check(fight.player.opponent == fight.enemy and fight.enemy.opponent == fight.player, "opponents_linked")
 	check(fight.ai != null, "ai_attached")
@@ -102,19 +96,8 @@ func test_fight() -> void:
 	check(fight.p_anim != null and fight.e_anim != null, "anim_directors_attached")
 	check(fight.p_anim.get_clip_names().size() == 10, "anim_clips_registered", "n=%d" % fight.p_anim.get_clip_names().size())
 	check(str(fight.p_anim.get_current_state()) == "idle", "anim_starts_idle", "state=%s" % str(fight.p_anim.get_current_state()))
-	print("DEBUG p_anim active=", fight.p_anim._tree.active, " cur=", fight.p_anim.get_current_state(), " pb playing=", fight.p_anim._playback.is_playing() if fight.p_anim._playback else "null")
-	# Direct travel call to debug
-	fight.p_anim._playback.travel(&"punch_jab")
-	print("DEBUG after direct travel cur=", fight.p_anim.get_current_state(), " path=", fight.p_anim._playback.get_travel_path())
-	# start() only *queues* a request; the tree must be in the tree and processed
-	# by a real frame before playback reports the new node. Advance a few
-	# internal ticks and yield a frame so the tree actually runs.
-	for i in range(4):
-		await process_frame
-		fight.p_anim._tree.advance(0.05)
-		print("DEBUG loop", i, " cur=", fight.p_anim.get_current_state(), " path=", fight.p_anim._playback.get_travel_path())
-		if str(fight.p_anim.get_current_state()) == "punch_jab":
-			break
+	fight.p_anim.set_state(1)  # ATTACK -> punch_jab via travel
+	fight.p_anim._tree.advance(0.05)
 	check(str(fight.p_anim.get_current_state()) == "punch_jab", "anim_travels_to_punch", "state=%s" % str(fight.p_anim.get_current_state()))
 	check(fight.arena.get_node_or_null("Canvas") != null, "arena_canvas")
 	check(fight.cam != null and fight.cam.current, "camera_current")

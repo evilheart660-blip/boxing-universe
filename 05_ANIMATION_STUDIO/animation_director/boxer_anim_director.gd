@@ -45,7 +45,7 @@ func _build() -> void:
 	_tree.name = "BoxerTree"
 	add_child(_tree)
 	_tree.anim_player = _tree.get_path_to(_player)
-	_tree.root_node = NodePath("..")
+	# root_node not set: tree_root (AnimationNode) is the modern API; root_node is legacy.
 
 	# 3. State machine as tree_root (build BEFORE enabling the tree: assigning
 	# tree_root after active=true left root_animation_node stale, so advance()
