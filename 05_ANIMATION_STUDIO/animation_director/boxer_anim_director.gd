@@ -143,7 +143,9 @@ func set_state(fighter_state: int, guard: bool = false, moving: bool = false) ->
 
 func _travel_if_different(target: StringName) -> void:
 	if _playback.get_current_node() != target:
-		_playback.travel(target)
+		# start() jumps directly; the only graph edges are one-shot auto
+		# returns, so travel() has no route to follow.
+		_playback.start(target)
 
 
 func get_current_state() -> StringName:
