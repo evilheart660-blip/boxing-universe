@@ -68,27 +68,22 @@ func _build() -> void:
 
 
 func _build_transitions(sm: AnimationNodeStateMachine) -> void:
-	# Transitions from idle/moving/guard fan out on gameplay requests (enabled
-	# always, the gameplay code decides when to travel). One-shots auto-advance
-	# back to idle when the clip ends, using Godot's built-in auto transition.
-	for from in [&"idle", &"moving", &"guard"]:
-		for to in CLIPS:
-			if to != from:
-				var t := AnimationNodeStateMachineTransition.new()
-				t.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_ENABLED
-				sm.add_transition(from, to, t)
-	# One-shot states: return to idle when the clip finishes.
+	# Loop states (idle/moving/guard) are reached with playback.travel(), which
+	# teleports when no route exists. Do NOT add ENABLED transitions between
+	# them: a null condition is always true, so idle<->moving auto-advances in
+	# the same frame and Godot aborts the transition ("looped transitions").
+	# Only one-shots auto-return to idle when the clip finishes.
 	for from in ONESHOTS:
 		var a := AnimationNodeStateMachineTransition.new()
 		a.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 		a.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE
 		sm.add_transition(from, &"idle", a)
-	# down -> getup -> idle (auto route on loop clips, gameplay can also travel).
+	# down -> getup -> idle sequence when the clips end.
 	var g := AnimationNodeStateMachineTransition.new()
-	g.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_ENABLED
+	g.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	sm.add_transition(&"down", &"getup", g)
 	var r := AnimationNodeStateMachineTransition.new()
-	r.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_ENABLED
+	r.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	sm.add_transition(&"getup", &"idle", r)
 
 
