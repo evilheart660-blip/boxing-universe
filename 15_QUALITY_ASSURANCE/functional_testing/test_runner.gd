@@ -92,6 +92,7 @@ func test_fight() -> void:
 		fight.p_anim._tree.advance(0.0)
 		fight.e_anim._tree.advance(0.0)
 	await process_frame
+	print("DEBUG p_anim active=", fight.p_anim._tree.active, " cur=", fight.p_anim.get_current_state(), " pb playing=", fight.p_anim._playback.is_playing() if fight.p_anim._playback else "null")
 	check(fight.player != null and fight.enemy != null, "fighters_spawned")
 	check(fight.player.opponent == fight.enemy and fight.enemy.opponent == fight.player, "opponents_linked")
 	check(fight.ai != null, "ai_attached")
