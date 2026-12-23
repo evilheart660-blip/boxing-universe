@@ -11,13 +11,10 @@ func _initialize() -> void:
 		fight._build()
 	var a = fight.p_anim
 	var sm = a._tree.tree_root
-	print("DIAG same_playback=", a._tree.get("parameters/playback") == a._playback)
-	print("DIAG state0=", a._playback.get_current_node(), " anim=", a._player.current_animation)
-	a._playback.start(&"punch_jab")
-	for i in 3:
-		a._tree.advance(0.05)
-		print("DIAG adv", i, " state=", a._playback.get_current_node(), " anim=", a._player.current_animation, " path=", a._playback.get_travel_path())
-	a._playback.travel(&"idle")
+	print("DIAG has_jab=", sm.has_node(&"punch_jab"), " has_idle=", sm.has_node(&"idle"))
+	a._playback.travel(&"punch_jab")
 	a._tree.advance(0.05)
-	print("DIAG travel->idle state=", a._playback.get_current_node(), " anim=", a._player.current_animation)
+	print("DIAG travel cur=", a._playback.get_current_node(), " path=", a._playback.get_travel_path(), " playing=", a._playback.is_playing(), " anim=", a._player.current_animation)
+	a._tree.advance(0.05)
+	print("DIAG travel2 cur=", a._playback.get_current_node(), " anim=", a._player.current_animation)
 	quit(0)

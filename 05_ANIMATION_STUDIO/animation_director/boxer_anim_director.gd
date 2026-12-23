@@ -46,9 +46,10 @@ func _build() -> void:
 	add_child(_tree)
 	_tree.anim_player = _tree.get_path_to(_player)
 	_tree.root_node = NodePath("..")
-	_tree.active = true
 
-	# 3. State machine as tree_root.
+	# 3. State machine as tree_root (build BEFORE enabling the tree: assigning
+	# tree_root after active=true left root_animation_node stale, so advance()
+	# never processed and playback stayed on "Start"/"idle").
 	var sm := AnimationNodeStateMachine.new()
 	for c in CLIPS:
 		var sn := AnimationNodeAnimation.new()
@@ -56,6 +57,7 @@ func _build() -> void:
 		sm.add_node(c, sn)
 	_tree.tree_root = sm
 	_build_transitions(sm)
+	_tree.active = true
 
 	# 4. Playback handle.
 	_playback = _tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
