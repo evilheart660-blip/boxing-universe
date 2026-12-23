@@ -60,9 +60,11 @@ func _build() -> void:
 	# 4. Playback handle.
 	_playback = _tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
 
-	# 5. Start at idle and let the state machine settle.
+	# 5. Start at idle and let the state machine settle. Playback reports
+	# "Start" until the tree has advanced at least once, so advance here.
 	_tree.advance(0.0)
 	_playback.start(&"idle")
+	_tree.advance(0.01)
 
 
 func _build_transitions(sm: AnimationNodeStateMachine) -> void:
