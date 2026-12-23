@@ -103,8 +103,9 @@ func test_fight() -> void:
 	check(fight.p_anim.get_clip_names().size() == 10, "anim_clips_registered", "n=%d" % fight.p_anim.get_clip_names().size())
 	check(str(fight.p_anim.get_current_state()) == "idle", "anim_starts_idle", "state=%s" % str(fight.p_anim.get_current_state()))
 	print("DEBUG p_anim active=", fight.p_anim._tree.active, " cur=", fight.p_anim.get_current_state(), " pb playing=", fight.p_anim._playback.is_playing() if fight.p_anim._playback else "null")
-	fight.p_anim.set_state(1)  # ATTACK -> punch_jab+jump (no graph edge: start() teleports)
-	print("DEBUG after set_state cur=", fight.p_anim.get_current_state())
+	# Direct travel call to debug
+	fight.p_anim._playback.travel(&"punch_jab")
+	print("DEBUG after direct travel cur=", fight.p_anim.get_current_state(), " path=", fight.p_anim._playback.get_travel_path())
 	# start() only *queues* a request; the tree must be in the tree and processed
 	# by a real frame before playback reports the new node. Advance a few
 	# internal ticks and yield a frame so the tree actually runs.
