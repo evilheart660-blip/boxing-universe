@@ -18,6 +18,8 @@ var arena: BxArena
 var cam: Camera3D
 var p_visual: BxBoxerVisual
 var e_visual: BxBoxerVisual
+var p_anim: BxAnimationDirector
+var e_anim: BxAnimationDirector
 
 var player_profile: Dictionary = {}
 var enemy_profile: Dictionary = {}
@@ -77,6 +79,9 @@ func _build() -> void:
 	_apply_look(p_visual, player_profile)
 	player.add_child(p_visual)
 	p_visual.build()
+	p_anim = BxAnimationDirector.new()
+	player.add_child(p_anim)
+	p_anim.setup(player, p_visual)
 
 	# enemy
 	enemy = BxFighter.new()
@@ -88,6 +93,9 @@ func _build() -> void:
 	_apply_look(e_visual, enemy_profile)
 	enemy.add_child(e_visual)
 	e_visual.build()
+	e_anim = BxAnimationDirector.new()
+	enemy.add_child(e_anim)
+	e_anim.setup(enemy, e_visual)
 
 	player.opponent = enemy
 	enemy.opponent = player
@@ -338,6 +346,13 @@ func _clamp_ring(f: BxFighter) -> void:
 
 
 func _animate_visuals(delta: float) -> void:
+	# AnimationTree driven state machine: one owner per property.
+	# The tree handles the state transitions; we feed the gameplay state.
+	if p_anim:
+		p_anim.set_state(player.state, player.guard_holding, Vector2(player.velocity.x, player.velocity.z).length() > 0.5)
+	if e_anim:
+		e_anim.set_state(enemy.state, enemy.guard_holding, Vector2(enemy.velocity.x, enemy.velocity.z).length() > 0.5)
+	# Procedural animation for boxer body (arm/leg positions from BxBoxerVisual).
 	if p_visual:
 		var moving: float = Vector2(player.velocity.x, player.velocity.z).length() / max(0.1, player.walk_speed)
 		p_visual.animate(_t, clampf(moving, 0.0, 1.0), _punch_phase, _punch_hand, player.guard_holding, player.is_down(), 0.0, player.duck_amount)

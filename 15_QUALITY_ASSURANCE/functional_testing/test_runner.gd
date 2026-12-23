@@ -93,6 +93,12 @@ func test_fight() -> void:
 	check(fight.hud != null, "hud_attached")
 	check(fight.arena != null, "arena_built")
 	check(fight.p_visual != null and fight.e_visual != null and fight.p_visual._built, "visuals_built")
+	check(fight.p_anim != null and fight.e_anim != null, "anim_directors_attached")
+	check(fight.p_anim.get_clip_names().size() == 10, "anim_clips_registered", "n=%d" % fight.p_anim.get_clip_names().size())
+	check(str(fight.p_anim.get_current_state()) == "idle", "anim_starts_idle", "state=%s" % str(fight.p_anim.get_current_state()))
+	fight.p_anim.set_state(1)  # ATTACK -> punch_jab via travel
+	fight.p_anim._tree.advance(0.05)
+	check(str(fight.p_anim.get_current_state()) == "punch_jab", "anim_travels_to_punch", "state=%s" % str(fight.p_anim.get_current_state()))
 	check(fight.arena.get_node_or_null("Canvas") != null, "arena_canvas")
 	check(fight.cam != null and fight.cam.current, "camera_current")
 

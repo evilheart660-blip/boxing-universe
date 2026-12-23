@@ -43,11 +43,10 @@ func _build() -> void:
 	# 2. AnimationTree points at the player and drives its tracks.
 	_tree = AnimationTree.new()
 	_tree.name = "BoxerTree"
-	_tree.anim_player = _player.get_path()
-	_tree.active = true
-	_tree.root_node = _tree.get_path_to(self) if false else NodePath("..")
 	add_child(_tree)
 	_tree.anim_player = _tree.get_path_to(_player)
+	_tree.root_node = NodePath("..")
+	_tree.active = true
 
 	# 3. State machine as tree_root.
 	var sm := AnimationNodeStateMachine.new()
@@ -150,7 +149,7 @@ func set_state(fighter_state: int, guard: bool = false, moving: bool = false) ->
 
 func _travel_if_different(target: StringName) -> void:
 	if _playback.get_current_node() != target:
-		_tree.travel(target)
+		_playback.travel(target)
 
 
 func get_current_state() -> StringName:
