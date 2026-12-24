@@ -20,7 +20,7 @@ Full registry: `00_MASTER_CONTROL/PHASE_MANIFEST.md`.
 | 02 Asset production | `02_ASSET_PRODUCTION/` | In progress | license whitelist: MIT/CC0/CC-BY only |
 | 03 World production | `03_WORLD_PRODUCTION/` | Done (7 styles) | arena_maker/arena_builder.gd |
 | 04 Character production | `04_CHARACTER_PRODUCTION/` | Done (procedural) | fighter_maker/boxer_visual.gd |
-| 05 Animation studio | `05_ANIMATION_STUDIO/` | Pending | — |
+| 05 Animation studio | `05_ANIMATION_STUDIO/` | Done | animation_director/boxer_anim_director.gd (AnimationTree, 10 clips) |
 | 06 Physics & movement | `06_PHYSICS_AND_MOVEMENT/` | Done (Jolt) | project.godot physics block |
 | 07 Combat engine | `07_COMBAT_ENGINE/` | Done (core) | fighter.gd, punch_library.gd, fight.gd |
 | 08 AI department | `08_AI_DEPARTMENT/` | Done (4 diff, 7 archetypes) | opponent_ai/boxer_ai.gd |
@@ -30,12 +30,17 @@ Full registry: `00_MASTER_CONTROL/PHASE_MANIFEST.md`.
 | 12 Camera & cinematics | `12_CAMERA_AND_CINEMATICS/` | Partial (impact cam) | in fight.gd |
 | 13 Rendering & VFX | `13_RENDERING_AND_VFX/` | Config done | mobile renderer, MSAA |
 | 14 Integration engine | `14_INTEGRATION_ENGINE/` | Active | tagged green builds |
-| 15 Quality assurance | `15_QUALITY_ASSURANCE/` | Active | functional_testing/test_runner.gd (34 pass / 1 fail) |
+| 15 Quality assurance | `15_QUALITY_ASSURANCE/` | Active | functional_testing/test_runner.gd (42 pass / 0 fail) |
 | 16 Optimization | `16_OPTIMIZATION/` | Not started | — |
 | 17 Build & release | `17_BUILD_AND_RELEASE/` | Not started | — |
 | 18 Documentation | `18_DOCUMENTATION_AND_MEMORY/` | Active | this file, phase reports |
 
 ## Recent fixes
+
+- AnimationTree travel bug (2026-12-24): one-shot->idle transitions used
+  SWITCH_MODE_IMMEDIATE, so the AUTO transition fired in the same advance()
+  as travel() and punched states bounced back to idle. Now SWITCH_MODE_AT_END
+  (commit on master). 42/42 tests pass.
 
 - Dodge never triggered: `set_dodge()` set the cooldown before the idle loop
   could start the dodge, so the gate always failed. Now `set_dodge()` starts
