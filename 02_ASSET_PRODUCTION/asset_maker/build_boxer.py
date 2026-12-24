@@ -154,7 +154,7 @@ bpy.context.view_layer.objects.active = skin_parts[0]
 bpy.ops.object.join()
 body = bpy.context.active_object
 body.name = "Body"
-remesh_voxel(body, voxel=0.028, smooth_iters=5, decimate_to=11000)
+remesh_voxel(body, voxel=0.028, smooth_iters=5, decimate_to=8500)
 assign(body, M_SKIN)
 uv_smart(body)
 
@@ -169,7 +169,7 @@ for s in (-1, 1):
     bpy.ops.object.join()
     g = bpy.context.active_object
     g.name = "Glove_%d" % s
-    remesh_voxel(g, voxel=0.02, smooth_iters=3, decimate_to=1800)
+    remesh_voxel(g, voxel=0.02, smooth_iters=3, decimate_to=1100)
     assign(g, M_GLOVE); uv_smart(g)
     gloves.append(g)
 
@@ -183,7 +183,7 @@ for s in (-1, 1):
     bpy.ops.object.join()
     b = bpy.context.active_object
     b.name = "Boot_%d" % s
-    remesh_voxel(b, voxel=0.018, smooth_iters=2, decimate_to=1400)
+    remesh_voxel(b, voxel=0.018, smooth_iters=2, decimate_to=750)
     assign(b, M_BOOT); uv_smart(b)
     boots.append(b)
 
@@ -197,13 +197,13 @@ bpy.context.view_layer.objects.active = shorts
 bpy.ops.object.join()
 shorts = bpy.context.active_object
 shorts.name = "Shorts"
-remesh_voxel(shorts, voxel=0.022, smooth_iters=3, decimate_to=2600)
+remesh_voxel(shorts, voxel=0.022, smooth_iters=3, decimate_to=1200)
 assign(shorts, M_SHORTS); uv_smart(shorts)
 
 # hand wraps
 tapes = []
 for s in (-1, 1):
-    t = ellipsoid("tape_%d" % s, (0.60 * s, 0, 1.40), (0.048, 0.048, 0.052))
+    t = ellipsoid("tape_%d" % s, (0.60 * s, 0, 1.40), (0.048, 0.048, 0.052), segs=10, rings=6)
     t.name = "Tape_%d" % s
     assign(t, M_TAPE); uv_smart(t)
     tapes.append(t)
