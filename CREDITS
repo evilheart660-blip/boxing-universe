@@ -1,0 +1,13 @@
+# Boxing Universe - Asset Credits
+# All assets produced under Phase 02: MIT/CC0/CC-BY license whitelist
+
+# Boxer character base mesh - CC0 / original
+# Texture atlas - original creation, CC0 dedication
+# Materials - original shader graph, CC0 dedication
+# Animation rig - procedural, original implementation
+
+# Third-party CC0 references (if any):
+# - [list any CC0 assets used]
+
+# Integration: res://assets/ with stable UIDs
+# Cross-phase: changes go through 14_INTEGRATION_ENGINE
