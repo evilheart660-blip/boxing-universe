@@ -10,7 +10,7 @@ func _initialize() -> void:
 		fight._build()
 	var a = fight.p_anim
 	var sm = a._tree.tree_root
-	print("D4 tree_root=", sm.get_class(), " states=", sm.get_node_list().size(), " transitions=", sm.get_transition_count())
+	print("D4 transitions=", sm.get_transition_count())
 	for i in sm.get_transition_count():
 		var tr: AnimationNodeStateMachineTransition = sm.get_transition(i)
 		print("D4 trans ", sm.get_transition_from(i), " -> ", sm.get_transition_to(i), " advance=", tr.advance_mode)
