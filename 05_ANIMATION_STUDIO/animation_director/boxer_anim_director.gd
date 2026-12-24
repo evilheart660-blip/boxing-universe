@@ -56,6 +56,7 @@ func _build() -> void:
 		sn.animation = c
 		sm.add_node(c, sn)
 	_tree.tree_root = sm
+	_build_transitions(sm)
 	_tree.active = true
 
 	# 4. Playback handle.
@@ -68,12 +69,18 @@ func _build() -> void:
 	_tree.advance(0.01)
 
 
-## No state-machine transitions are registered on purpose. Sandbox diag5
-## proved that with even one AUTO transition (punch_jab -> idle) a travel()
-## to punch_jab lands back on idle within the same advance(). Without the
-## transitions travel() works (diag5 B: idle -> punch_jab). The return to
-## idle is driven by gameplay state: set_state(0) travels back to idle when
-## BxFighter leaves ATTACK/DODGE.
+## State-machine transitions. One-shots auto-return to idle AT THE END of
+## their clip (SWITCH_MODE_AT_END). Never IMMEDIATE: diag5 proved that with
+## IMMEDIATE the AUTO transition fires in the same advance() as the travel()
+## teleport, so punch_jab bounced straight back to idle. Loop states
+## (idle/moving/guard/down/getup) have no auto transitions; gameplay state
+## drives them via set_state().
+func _build_transitions(sm: AnimationNodeStateMachine) -> void:
+	for from in ONESHOTS:
+		var a := AnimationNodeStateMachineTransition.new()
+		a.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
+		a.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END
+		sm.add_transition(from, &"idle", a)
 
 
 func _create_clips() -> void:
