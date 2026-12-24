@@ -56,7 +56,6 @@ func _build() -> void:
 		sn.animation = c
 		sm.add_node(c, sn)
 	_tree.tree_root = sm
-	_build_transitions(sm)
 	_tree.active = true
 
 	# 4. Playback handle.
@@ -69,24 +68,12 @@ func _build() -> void:
 	_tree.advance(0.01)
 
 
-func _build_transitions(sm: AnimationNodeStateMachine) -> void:
-	# Loop states (idle/moving/guard) are reached with playback.travel(), which
-	# teleports when no route exists. Do NOT add ENABLED transitions between
-	# them: a null condition is always true, so idle<->moving auto-advances in
-	# the same frame and Godot aborts the transition ("looped transitions").
-	# Only one-shots auto-return to idle when the clip finishes.
-	for from in ONESHOTS:
-		var a := AnimationNodeStateMachineTransition.new()
-		a.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
-		a.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE
-		sm.add_transition(from, &"idle", a)
-	# down -> getup -> idle sequence when the clips end.
-	var g := AnimationNodeStateMachineTransition.new()
-	g.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
-	sm.add_transition(&"down", &"getup", g)
-	var r := AnimationNodeStateMachineTransition.new()
-	r.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
-	sm.add_transition(&"getup", &"idle", r)
+## No state-machine transitions are registered on purpose. Sandbox diag5
+## proved that with even one AUTO transition (punch_jab -> idle) a travel()
+## to punch_jab lands back on idle within the same advance(). Without the
+## transitions travel() works (diag5 B: idle -> punch_jab). The return to
+## idle is driven by gameplay state: set_state(0) travels back to idle when
+## BxFighter leaves ATTACK/DODGE.
 
 
 func _create_clips() -> void:
