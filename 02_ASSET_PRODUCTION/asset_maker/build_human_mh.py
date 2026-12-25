@@ -55,7 +55,12 @@ HumanService = importlib.import_module(base + ".services.humanservice").HumanSer
 TargetService = importlib.import_module(base + ".services.targetservice").TargetService
 
 # ------------------------------------------------------------------ create human
+# Only keys MPFB2 actually accepts (verified from its property-key error dump).
+ALLOWED = {"age", "cupsize", "caucasian", "proportions", "material_source", "muscle",
+           "gender", "height", "firmness", "asian", "african", "weight",
+           "is_human_project"}
 macro = TargetService.get_default_macro_info_dict()
+macro = {k: v for k, v in macro.items() if k in ALLOWED}
 races = {"african": float(A["african"]), "asian": float(A["asian"]),
          "caucasian": float(A["caucasian"])}
 tot = sum(races.values()) or 1.0
@@ -66,7 +71,7 @@ macro["muscle"] = float(A["muscle"])
 macro["weight"] = float(A["weight"])
 macro["height"] = float(A["height"])
 macro["proportions"] = 0.5
-macro["cranium"] = 0.5
+macro["firmness"] = 0.62
 print("MACRO", {k: v for k, v in macro.items() if k != "race"})
 
 human = HumanService.create_human(macro_detail_dict=macro, feet_on_ground=True)
