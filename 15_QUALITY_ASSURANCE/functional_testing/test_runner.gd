@@ -93,6 +93,13 @@ func test_fight() -> void:
 	check(fight.hud != null, "hud_attached")
 	check(fight.arena != null, "arena_built")
 	check(fight.p_visual != null and fight.e_visual != null and fight.p_visual._built, "visuals_built")
+	var vis := fight.p_visual
+	check(vis._skel != null and vis._bone_idx.has("hand.L") and vis._bone_idx.has("head") and vis._bone_idx.has("thigh.R"), "visual_glb_skeleton", "bones=%d" % vis._bone_idx.size())
+	vis.animate(0.0, 0.0, 0.0, -1, false, false, 0.0, 0.0)
+	var h0: Vector3 = vis.get_bone_global("hand.L")
+	vis.animate(0.0, 0.0, 0.5, 0, false, false, 0.0, 0.0)
+	var h1: Vector3 = vis.get_bone_global("hand.L")
+	check(h1.z - h0.z > 0.10, "visual_punch_reach", "dz=%.2f" % (h1.z - h0.z))
 	check(fight.p_anim != null and fight.e_anim != null, "anim_directors_attached")
 	check(fight.p_anim.get_clip_names().size() == 10, "anim_clips_registered", "n=%d" % fight.p_anim.get_clip_names().size())
 	check(str(fight.p_anim.get_current_state()) == "idle", "anim_starts_idle", "state=%s" % str(fight.p_anim.get_current_state()))
