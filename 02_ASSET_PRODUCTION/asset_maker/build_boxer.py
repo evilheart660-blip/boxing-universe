@@ -208,6 +208,40 @@ for s in (-1, 1):
     assign(t, M_TAPE); uv_smart(t)
     tapes.append(t)
 
+# ---------------------------------------------------------------- face + hair
+# Rigid face details bound 100% to the head bone (no heat weighting: tiny
+# meshes make bone-heat fail). Eyes, brows, mouth, hair cap.
+M_EYE_W = mat("BoxerEyeWhite", (0.92, 0.92, 0.90), rough=0.25)
+M_EYE_D = mat("BoxerEyeDark", (0.03, 0.02, 0.02), rough=0.2)
+M_LIP = mat("BoxerLip", (0.33, 0.14, 0.13), rough=0.5)
+M_HAIR = mat("BoxerHair", (0.06, 0.04, 0.03), rough=0.75)
+
+face_parts = []
+for s in (-1, 1):
+    w = ellipsoid("eye_w_%d" % s, (0.037 * s, -0.104, 1.712), (0.020, 0.011, 0.014), segs=16, rings=10)
+    assign(w, M_EYE_W); face_parts.append(w)
+    d = ellipsoid("eye_d_%d" % s, (0.037 * s, -0.113, 1.712), (0.010, 0.006, 0.010), segs=12, rings=8)
+    assign(d, M_EYE_D); face_parts.append(d)
+    b = ellipsoid("brow_%d" % s, (0.040 * s, -0.108, 1.739), (0.024, 0.007, 0.006), segs=12, rings=8)
+    b.rotation_euler = (0.0, 0.16 * s, 0.0)
+    bpy.context.view_layer.objects.active = b; b.select_set(True)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    assign(b, M_EYE_D); face_parts.append(b)
+
+mouth = ellipsoid("mouth", (0.0, -0.112, 1.640), (0.028, 0.008, 0.007), segs=14, rings=8)
+assign(mouth, M_LIP); face_parts.append(mouth)
+
+bpy.ops.object.select_all(action="DESELECT")
+for p in face_parts: p.select_set(True)
+bpy.context.view_layer.objects.active = face_parts[0]
+bpy.ops.object.join()
+face_detail = bpy.context.active_object
+face_detail.name = "FaceDetail"
+
+# hair cap: sits on the skull, pulled back so the face stays clear
+hair = ellipsoid("Hair", (0.0, 0.012, 1.737), (0.101, 0.112, 0.078), segs=28, rings=18)
+assign(hair, M_HAIR)
+
 # ---------------------------------------------------------------- armature
 bpy.ops.object.armature_add(enter_editmode=True, location=(0, 0, 0))
 arm = bpy.context.active_object
@@ -245,6 +279,15 @@ arm.select_set(True)
 bpy.context.view_layer.objects.active = arm
 # automatic weights need only mesh + armature selected
 bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+
+# Face detail + hair are rigid children of the head bone: bone-heat weighting
+# fails on tiny disjoint meshes, so bind them with weight 1.0 to "head".
+for o in (face_detail, hair):
+    vg = o.vertex_groups.new(name="head")
+    vg.add(range(len(o.data.vertices)), 1.0, "REPLACE")
+    mod = o.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+    o.parent = arm
 
 # ---------------------------------------------------------------- stats + export
 tris = 0
