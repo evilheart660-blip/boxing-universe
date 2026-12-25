@@ -8,7 +8,18 @@ extends Node3D
 ## Animation aims bones at directions in skeleton space (X right, Y up, Z front),
 ## instead of building box parts procedurally.
 
-const GLB_PATH := "res://02_ASSET_PRODUCTION/assets/boxer.glb"
+const GLB_PATH := "res://02_ASSET_PRODUCTION/assets/boxer_mh.glb"
+
+## Logical bone -> GLB bone name on the MPFB2 game_engine rig (53 bones).
+## Keeps the rest of the game on its original left/right naming.
+const BONE_ALIAS := {
+	"hips": "pelvis", "spine": "spine_01", "chest": "spine_02", "neck": "neck_01",
+	"head": "head", "upperarm.L": "upperarm_l", "forearm.L": "lowerarm_l",
+	"hand.L": "hand_l", "upperarm.R": "upperarm_r", "forearm.R": "lowerarm_r",
+	"hand.R": "hand_r", "thigh.L": "thigh_l", "shin.L": "calf_l",
+	"foot.L": "foot_l", "thigh.R": "thigh_r", "shin.R": "calf_r",
+	"foot.R": "foot_r",
+}
 
 var skin_color: Color = Color(0.72, 0.52, 0.38)
 var trunks_color: Color = Color(0.85, 0.12, 0.12)
@@ -68,6 +79,18 @@ func build() -> void:
 		_rest_global[n] = _skel.get_bone_global_rest(b).basis.get_rotation_quaternion()
 		var p := _skel.get_bone_parent(b)
 		_parent[n] = "" if p < 0 else _skel.get_bone_name(p)
+	# expose the logical names (hand.L, thigh.R, spine, ...) as aliases
+	var rev: Dictionary = {}
+	for alias in BONE_ALIAS:
+		rev[BONE_ALIAS[alias]] = alias
+	for alias in BONE_ALIAS:
+		var real: String = BONE_ALIAS[alias]
+		if _bone_idx.has(real):
+			_bone_idx[alias] = _bone_idx[real]
+			_rest_local[alias] = _rest_local[real]
+			_rest_global[alias] = _rest_global[real]
+			var par: String = _parent.get(real, "")
+			_parent[alias] = rev.get(par, par)
 	for n in DIR_CHILD:
 		if _bone_idx.has(n) and _bone_idx.has(DIR_CHILD[n]):
 			var a: Vector3 = _skel.get_bone_global_rest(_bone_idx[n]).origin
@@ -103,6 +126,8 @@ func _find_mesh_attached_to(n: Node, mesh_name: String) -> MeshInstance3D:
 
 
 func _apply_materials(n: Node) -> void:
+	# Keep the GLB's own PBR materials (skin albedo + baked normal + roughness).
+	# Only record them so tinting can adjust albedo_color without losing maps.
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		for s in mi.get_surface_override_material_count():
@@ -113,35 +138,37 @@ func _apply_materials(n: Node) -> void:
 			if nm == "":
 				continue
 			if not _mats.has(nm):
-				var m := StandardMaterial3D.new()
-				m.resource_name = nm
-				m.roughness = 0.45
-				_mats[nm] = m
-			var m: StandardMaterial3D = _mats[nm]
-			mi.set_surface_override_material(s, m)
+				_mats[nm] = src
 	for c in n.get_children():
 		_apply_materials(c)
+
+
+const BASE_SKIN := Color(0.80, 0.63, 0.50)
 
 
 func _tint_materials() -> void:
 	if _tinted:
 		return
 	_tinted = true
-	if _mats.has("BoxerSkin"):
-		_mats["BoxerSkin"].albedo_color = skin_color
-		_mats["BoxerSkin"].roughness = 0.5
-		_skin_mat = _mats["BoxerSkin"]
-	if _mats.has("BoxerShorts"):
-		_mats["BoxerShorts"].albedo_color = trunks_color
-		_mats["BoxerShorts"].roughness = 0.75
-	if _mats.has("BoxerGlove"):
-		_mats["BoxerGlove"].albedo_color = glove_color
-		_mats["BoxerGlove"].roughness = 0.32
-		glove_mat = _mats["BoxerGlove"]
-	if _mats.has("BoxerHair"):
-		_mats["BoxerHair"].albedo_color = hair_color
-	if _mats.has("BoxerBoot"):
-		_mats["BoxerBoot"].albedo_color = shoe_color
+	for nm in _mats:
+		var m: BaseMaterial3D = _mats[nm]
+		if m == null:
+			continue
+		if m.albedo_texture != null:
+			# texture already holds real skin: apply a per-fighter tint multiplier
+			m.albedo_color = Color(
+				clampf(skin_color.r / BASE_SKIN.r, 0.62, 1.30),
+				clampf(skin_color.g / BASE_SKIN.g, 0.62, 1.30),
+				clampf(skin_color.b / BASE_SKIN.b, 0.62, 1.30))
+			m.roughness = 0.46
+			m.metallic = 0.0
+			m.metallic_specular = 0.42
+			m.rim_enabled = true
+			m.rim = 0.22
+			m.rim_tint = 0.55
+			_skin_mat = m
+		else:
+			m.albedo_color = skin_color
 
 
 ## ---------- pose helpers (aim-based, skeleton space) ----------
