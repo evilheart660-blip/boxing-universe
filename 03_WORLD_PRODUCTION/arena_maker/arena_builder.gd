@@ -90,6 +90,55 @@ func _cyl(parent: Node3D, radius: float, height: float, pos: Vector3, m: Materia
 	return mi
 
 
+## Tube following a polyline (rope with sag, truss chords). Built with
+## SurfaceTool so a whole rope is one draw call instead of box segments.
+func _tube(points: Array, radius: float, sides: int = 6) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: Array = []
+	for i in points.size():
+		var p: Vector3 = points[i]
+		var dir: Vector3
+		if i == 0:
+			dir = (points[1] - p)
+		elif i == points.size() - 1:
+			dir = (p - points[i - 1])
+		else:
+			dir = (points[i + 1] - points[i - 1])
+		dir = dir.normalized()
+		var right: Vector3 = dir.cross(Vector3.UP)
+		if right.length() < 0.01:
+			right = Vector3.RIGHT
+		right = right.normalized()
+		var up: Vector3 = right.cross(dir).normalized()
+		var ring: Array = []
+		for s in sides:
+			var a := TAU * float(s) / float(sides)
+			ring.append(p + right * cos(a) * radius + up * sin(a) * radius)
+		rings.append(ring)
+	for i in rings.size() - 1:
+		var r0: Array = rings[i]
+		var r1: Array = rings[i + 1]
+		for s in sides:
+			var s2: int = (s + 1) % sides
+			var a: Vector3 = r0[s]
+			var b: Vector3 = r0[s2]
+			var c: Vector3 = r1[s]
+			var d: Vector3 = r1[s2]
+			st.add_vertex(a); st.add_vertex(c); st.add_vertex(b)
+			st.add_vertex(b); st.add_vertex(c); st.add_vertex(d)
+	st.generate_normals()
+	return st.commit()
+
+
+func _add_tube(parent: Node3D, points: Array, radius: float, m: Material, sides: int = 6) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _tube(points, radius, sides)
+	mi.material_override = m
+	parent.add_child(mi)
+	return mi
+
+
 func _build_floor(pal: Dictionary) -> void:
 	var ground := _box(self, Vector3(46, 0.2, 46), Vector3(0, -0.1, 0), _mat(pal["floor"], 0.9))
 	ground.name = "Floor"
@@ -129,12 +178,20 @@ func _build_corner_posts(pal: Dictionary) -> void:
 
 func _build_ropes(pal: Dictionary) -> void:
 	var mat := _mat(pal["rope"], 0.65)
+	# sagging rope tubes between corners, 3 levels x 4 sides
+	var corners := [Vector3(-RING_HALF, 0, -RING_HALF), Vector3(RING_HALF, 0, -RING_HALF), Vector3(RING_HALF, 0, RING_HALF), Vector3(-RING_HALF, 0, RING_HALF)]
 	for i in range(3):
 		var y := RING_FLOOR_Y + 0.45 + i * 0.42
-		_box(self, Vector3(RING_HALF * 2, 0.045, 0.045), Vector3(0, y, -RING_HALF), mat)
-		_box(self, Vector3(RING_HALF * 2, 0.045, 0.045), Vector3(0, y, RING_HALF), mat)
-		_box(self, Vector3(0.045, 0.045, RING_HALF * 2), Vector3(-RING_HALF, y, 0), mat)
-		_box(self, Vector3(0.045, 0.045, RING_HALF * 2), Vector3(RING_HALF, y, 0), mat)
+		for c in range(4):
+			var a: Vector3 = corners[c]
+			var b: Vector3 = corners[(c + 1) % 4]
+			var pts: Array = []
+			for k in range(9):
+				var f := float(k) / 8.0
+				var p: Vector3 = a.lerp(b, f)
+				p.y = y - sin(f * PI) * 0.05
+				pts.append(p)
+			_add_tube(self, pts, 0.022, mat, 8)
 
 
 func _build_lighting(pal: Dictionary) -> void:
