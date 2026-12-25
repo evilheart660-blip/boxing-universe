@@ -9,6 +9,7 @@ extends Node3D
 const RING_HALF := 3.2          ## ring centre to corner post (m)
 const RING_FLOOR_Y := 0.9
 const ROPE_H := 1.45
+const CROWD_GLB := "res://02_ASSET_PRODUCTION/assets/crowd.glb"
 
 var _t: float = 0.0
 var _crowd_root: Node3D
@@ -244,6 +245,26 @@ func _build_crowd(pal: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1337
 	var cols: Array = pal["crowd"]
+	# Real seated spectators from 02_ASSET_PRODUCTION/assets/crowd.glb, drawn as
+	# one MultiMesh (single draw call) with per-instance tint.
+	var ps: PackedScene = load(CROWD_GLB) if ResourceLoader.exists(CROWD_GLB) else null
+	var mmi: MultiMeshInstance3D = null
+	if ps != null:
+		var inst: Node = ps.instantiate()
+		var mi := _first_mesh(inst)
+		if mi != null and mi.mesh != null:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = mi.mesh
+			mm.instance_count = count
+			mmi = MultiMeshInstance3D.new()
+			mmi.name = "Spectators"
+			mmi.multimesh = mm
+			mmi.material_override = _crowd_mat()
+			_crowd_root.add_child(mmi)
+		inst.free()
+	var idx := 0
 	for i in range(count):
 		var row := 0
 		if i > count * 0.66:
@@ -255,14 +276,45 @@ func _build_crowd(pal: Dictionary) -> void:
 		var pos := Vector3(cos(a) * r, 0.4 + row * 0.5, sin(a) * r)
 		if pos.z < -4.5 and abs(pos.x) < 5.5:
 			pos.z -= 3.0
-		var person := _box(_crowd_root, Vector3(0.42, rng.randf_range(0.7, 1.0), 0.34), pos, _mat(cols[rng.randi() % cols.size()], 0.85))
-		person.rotation.y = -a
-		_crowd.append(person)
+		var col: Color = cols[rng.randi() % cols.size()]
+		var s := rng.randf_range(0.94, 1.08)
+		if mmi != null:
+			var b := Basis(Vector3.UP, -a + PI * 0.5).scaled(Vector3(s, s, s))
+			mmi.multimesh.set_instance_transform(idx, Transform3D(b, pos))
+			mmi.multimesh.set_instance_color(idx, col)
+			idx += 1
+		else:
+			# fallback when the GLB is missing: simple capsule-ish figure
+			var person := _box(_crowd_root, Vector3(0.42, rng.randf_range(0.7, 1.0), 0.34), pos, _mat(col, 0.85))
+			person.rotation.y = -a
+			_crowd.append(person)
+	if mmi != null:
+		mmi.multimesh.instance_count = idx
 	# crowd stands tiers
 	for i in range(3):
 		var tier := _box(self, Vector3(30, 0.45, 1.4), Vector3(0, 0.15 + i * 0.5, -11.0 - i * 1.5), _mat(Color(pal["floor"]).lightened(0.15), 0.9))
 		tier.name = "Stand%d" % i
 		_box(self, Vector3(30, 0.45, 1.4), Vector3(0, 0.15 + i * 0.5, 11.0 + i * 1.5), _mat(Color(pal["floor"]).lightened(0.15), 0.9))
+
+
+func _first_mesh(n: Node) -> MeshInstance3D:
+	if n is MeshInstance3D:
+		return n
+	for c in n.get_children():
+		var r := _first_mesh(c)
+		if r != null:
+			return r
+	return null
+
+
+func _crowd_mat() -> StandardMaterial3D:
+	# vertex colours * instance colours, matte fabric look
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.85
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
 
 
 func _build_backdrop(pal: Dictionary) -> void:

@@ -107,6 +107,7 @@ func test_fight() -> void:
 	fight.p_anim._tree.advance(0.05)
 	check(str(fight.p_anim.get_current_state()) == "punch_jab", "anim_travels_to_punch", "state=%s" % str(fight.p_anim.get_current_state()))
 	check(fight.arena.get_node_or_null("Canvas") != null, "arena_canvas")
+	check(fight.arena.get_node_or_null("Crowd/Spectators") != null, "arena_crowd_glb", "")
 	check(fight.cam != null and fight.cam.current, "camera_current")
 
 	# start the fight instantly, then drive it manually
