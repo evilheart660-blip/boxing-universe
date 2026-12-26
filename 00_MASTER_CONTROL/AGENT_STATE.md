@@ -9,23 +9,27 @@ Phase 02 (Asset Production) + Phase 04 (Character) + Phase 03 (Arena) visual qua
 Target: believable AAA-looking boxing game, not a prototype.
 
 ## Verified baseline (update with real numbers only)
-- Tests: **45 pass / 0 fail** — last verified run 51766900948
-  - Command: `~/bin/box -f ~/bux-test3.sh 15` then grep `TEST SUMMARY`
-- Proof renders: 5 PNG at 1280x720 — `~/bin/box -f ~/bux-shots.sh 30 "shots/*.png"`
+- Tests: **54 pass / 0 fail** — last verified run 51962433541
+  - Command: `~/bin/box -f ~/bux-audit.sh 25` then grep `TEST SUMMARY`
+- Proof renders: 7 PNG at 1280x720 — `~/bin/box -f ~/bux-shots.sh 30 "shots/*.png"`
   - Script must copy PNGs to `${BOX_ROOT}/shots/` (workflow uploads from work/ only)
 - Assets present:
-  - `02_ASSET_PRODUCTION/assets/boxer.glb` — 14,956 tris, 20 bones, 9 materials
+  - `02_ASSET_PRODUCTION/assets/boxer_mh.glb` — 36,972 tris, 53 bones, 12 authored clips
   - `02_ASSET_PRODUCTION/assets/crowd.glb` — 912 tris, seated spectator
 - Renderer: Godot 4.4.1, Mobile features, 1280x720
+- Latest commit: 1f1356e — V5 jump + kick as real fighter states
 
-## Done
-- Phase 05 animation: one-shot->idle transitions use `SWITCH_MODE_AT_END`
-  (IMMEDIATE fired in same advance() as travel and bounced back to idle).
-- Phase 04: `boxer_visual.gd` renders the rigged GLB, aims bones in skeleton space;
-  per-fighter colours from profile; face/hair weighted 1.0 to `head`.
-- Phase 03: ropes are sagging `_tube()` meshes; crowd is a MultiMesh from `crowd.glb`.
-- Assets built headlessly in Blender in the sandbox (`bux-build.sh`), downloaded via
-  GH artifact, committed into the repo.
+## Done (2026-12-26 cycle)
+- **scrub_clip blend bug fixed**: play(name, 0.05) then seek() left blend weight=0;
+  stop() then play(name, 0.0) forces hard-cut pose. Probe proved hand_l dz=0→0.19.
+- **V5 jump + kick**: real JUMP/KICK states with air_y + gravity (26 m/s², jump vel 7.4 m/s).
+  Kick: startup/active/recovery, reach 1.55m, damage 11, chip 1.5 through high guard.
+  Both drain stamina. Hit detection: guard blocks kick at 0.25x chip, air target misses >0.95m.
+  AI uses kick 35% when dist <= 1.6m. HUD has JUMP + KICK buttons. Tests: 9 new assertions.
+- Phase 04: clip-driven animation (no procedural bone aim). GLB clips retargeted at runtime
+  onto live Skeleton3D. track paths rebuilt from GLB root path to skel path.
+- Phase 03: sagging rope tubes, MultiMesh crowd from crowd.glb.
+- Phase 01: Jolt physics, mobile renderer, 60 tick.
 
 ## Next actions, in order
 1. PBR material pass in `boxer_visual.gd` (skin roughness/SSS-ish, glove leather,
