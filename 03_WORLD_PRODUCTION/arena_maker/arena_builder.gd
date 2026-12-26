@@ -58,19 +58,35 @@ func _palette() -> Dictionary:
 			return {"floor": Color(0.05, 0.05, 0.07), "canvas": Color(0.88, 0.88, 0.9), "rope": Color(0.82, 0.1, 0.1), "post": Color(0.85, 0.86, 0.9), "apron": Color(0.08, 0.08, 0.14), "light": Color(1.0, 0.95, 0.86), "crowd": [Color(0.15, 0.15, 0.2), Color(0.6, 0.15, 0.15), Color(0.7, 0.65, 0.2), Color(0.2, 0.3, 0.5), Color(0.35, 0.35, 0.4)]}
 
 
+## Shared-resource caches (Phase 16): every arena used to allocate a fresh
+## StandardMaterial3D and a fresh BoxMesh per box. 300+ unique materials killed
+## batching (profile: 314 draw calls vs budget 120). Keyed caches make repeated
+## boxes share one mesh+material so the renderer can batch/instance them.
+var _mat_cache: Dictionary = {}
+var _box_cache: Dictionary = {}
+var _cyl_cache: Dictionary = {}
+
+
 func _mat(c: Color, rough: float = 0.7, metal: float = 0.0) -> StandardMaterial3D:
+	var key := "%.3f_%.3f_%.3f_%.2f_%.2f" % [c.r, c.g, c.b, rough, metal]
+	if _mat_cache.has(key):
+		return _mat_cache[key]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = rough
 	m.metallic = metal
+	_mat_cache[key] = m
 	return m
 
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, m: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
+	var key := "%.2f_%.2f_%.2f" % [size.x, size.y, size.z]
+	if not _box_cache.has(key):
+		var bm := BoxMesh.new()
+		bm.size = size
+		_box_cache[key] = bm
+	mi.mesh = _box_cache[key]
 	mi.position = pos
 	mi.material_override = m
 	parent.add_child(mi)
@@ -79,12 +95,15 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, m: Material) -> MeshInsta
 
 func _cyl(parent: Node3D, radius: float, height: float, pos: Vector3, m: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = radius
-	cm.bottom_radius = radius
-	cm.height = height
-	cm.radial_segments = 12
-	mi.mesh = cm
+	var key := "%.2f_%.2f" % [radius, height]
+	if not _cyl_cache.has(key):
+		var cm := CylinderMesh.new()
+		cm.top_radius = radius
+		cm.bottom_radius = radius
+		cm.height = height
+		cm.radial_segments = 12
+		_cyl_cache[key] = cm
+	mi.mesh = _cyl_cache[key]
 	mi.position = pos
 	mi.material_override = m
 	parent.add_child(mi)
@@ -198,7 +217,7 @@ func _build_ropes(pal: Dictionary) -> void:
 func _build_lighting(pal: Dictionary) -> void:
 	# overhead ring of truss lights
 	var light_mat := _mat(Color(0.9, 0.9, 0.95), 0.35, 0.7)
-	var glow_mat := _mat(pal["light"], 0.2)
+	var glow_mat := _mat(pal["light"], 0.2).duplicate() as StandardMaterial3D
 	glow_mat.emission_enabled = true
 	glow_mat.emission = pal["light"]
 	glow_mat.emission_energy_multiplier = 2.4
@@ -324,7 +343,7 @@ func _build_backdrop(pal: Dictionary) -> void:
 		_cyl(self, 0.14, 8.0, Vector3(sx, 4.0, -12.0), truss)
 	_box(self, Vector3(18.4, 0.3, 0.3), Vector3(0, 8.0, -12.0), truss)
 	# big screen (emissive panel) above the entrance
-	var screen_mat := _mat(Color(0.05, 0.07, 0.12), 0.2)
+	var screen_mat := _mat(Color(0.05, 0.07, 0.12), 0.2).duplicate() as StandardMaterial3D
 	screen_mat.emission_enabled = true
 	screen_mat.emission = pal["rope"]
 	screen_mat.emission_energy_multiplier = 0.8
