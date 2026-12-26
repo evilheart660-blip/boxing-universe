@@ -240,9 +240,15 @@ func scrub_clip(name: String, phase: float, speed: float = 1.0) -> void:
 	if _player == null or not _player.has_animation(name):
 		return
 	var ln: float = _clip_len(name)
-	if _clip_now != name:
+	if _clip_now != name or not _player.is_playing():
 		_clip_now = name
-		_player.play(name, 0.05, speed)
+		# Hard cut, no blend: a blend blend-in leaves weight 0 until the player
+		# advances past the blend time, and a seek() does not advance it. Probe
+		# D1-D3 showed the scrubbed pose stayed on the old clip's pose otherwise.
+		_player.stop()
+		_player.play(name, 0.0, speed)
+	else:
+		_player.speed_scale = speed
 	_player.seek(clampf(phase, 0.0, 0.999) * ln, true)
 	if _skel != null and _skel.has_method("force_update_all_bone_transforms"):
 		_skel.force_update_all_bone_transforms()
