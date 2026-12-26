@@ -73,6 +73,8 @@ const KICK_HITSTUN := 0.24
 const JUMP_GRAVITY := 26.0
 const JUMP_VELOCITY := 7.4
 const JUMP_STAMINA := 6.0
+const KICK_GUARD_CHIP := 1.5
+const KICK_GUARD_DRAIN := 6.0
 const KICK_HIT_Y := 0.95          ## max height above ring floor at which a kicked target is still hit
 
 var _dodge_origin: Vector3 = Vector3.ZERO
@@ -297,10 +299,9 @@ func receive_kick(attacker: BxFighter, damage: float) -> bool:
 	if state == State.DODGE:
 		return false
 	if guard_holding and guard_type == 0:
-		# high guard absorbs most of a kick
-		var gd: float = damage * 0.25
-		health = max(0.0, health - gd)
-		stamina = max(0.0, stamina - 4.0)
+		# high guard absorbs a kick to flat chip damage and drains the blocker
+		health = max(0.0, health - KICK_GUARD_CHIP)
+		stamina = max(0.0, stamina - KICK_GUARD_DRAIN)
 		hit_flash = 0.5
 		if health <= 0.0:
 			_knock_down()

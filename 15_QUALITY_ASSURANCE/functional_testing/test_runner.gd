@@ -197,7 +197,7 @@ func test_fight() -> void:
 	check(fight.player.state == BxFighter.State.KICK, "kick_state_kick", "state=%s" % fight.player.state)
 	for i in range(60):
 		fight.player._physics_process(0.01)
-	check(fight.enemy.health >= 99.0 and fight.enemy.health <= 100.0, "high_guard_blocks_kick", "hp=%s" % fight.enemy.health)
+	check(fight.enemy.health >= 97.0 and fight.enemy.health <= 100.0, "high_guard_blocks_kick", "hp=%s" % fight.enemy.health)
 	# body block does NOT block kick
 	fight.enemy.state = BxFighter.State.IDLE
 	fight.enemy.health = 100.0
