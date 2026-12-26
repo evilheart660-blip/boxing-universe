@@ -424,6 +424,31 @@ func _update_camera(delta: float) -> void:
 	cam.position = cam.position.lerp(target_pos, clampf(delta * 2.4, 0.0, 1.0))
 	var look := Vector3(mid.x * 0.6, 1.35 + max(player.air_y, enemy.air_y) * 0.4, mid.z * 0.3)
 	cam.look_at(look, Vector3.UP)
+	_resolve_rope_clip()
+
+
+## Keep the camera outside the rope volume: if the lens sits between the ring
+## floor and the top rope inside the ring square, lift it above ROPE_H + margin
+## or push it back outside the square, whichever needs the smaller move.
+func _resolve_rope_clip() -> void:
+	var p := cam.global_position
+	var inside := absf(p.x) < BxArena.RING_HALF and absf(p.z) < BxArena.RING_HALF
+	var rope_band: bool = p.y > BxArena.RING_FLOOR_Y and p.y < BxArena.RING_FLOOR_Y + BxArena.ROPE_H + 0.12
+	if not (inside and rope_band):
+		return
+	var up_y := BxArena.RING_FLOOR_Y + BxArena.ROPE_H + 0.20
+	var out_x: float = signf(p.x if p.x != 0.0 else 0.5) * (BxArena.RING_HALF + 0.35)
+	var out_z: float = signf(p.z if p.z != 0.0 else 0.5) * (BxArena.RING_HALF + 0.35)
+	# pick the cheapest exit
+	var lift := up_y - p.y
+	var push := minf(absf(out_x - p.x), absf(out_z - p.z))
+	if lift <= push:
+		p.y = up_y
+	elif absf(out_x - p.x) <= absf(out_z - p.z):
+		p.x = out_x
+	else:
+		p.z = out_z
+	cam.global_position = p
 
 
 func _end_round() -> void:
