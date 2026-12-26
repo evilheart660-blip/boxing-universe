@@ -1,0 +1,4 @@
+.godot/
+*.glb
+*.png
+00_MASTER_CONTROL/graphify/
