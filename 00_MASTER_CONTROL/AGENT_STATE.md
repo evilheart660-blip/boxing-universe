@@ -17,7 +17,7 @@ Target: believable AAA-looking boxing game, not a prototype.
   - `02_ASSET_PRODUCTION/assets/boxer_mh.glb` — 36,972 tris, 53 bones, 12 authored clips
   - `02_ASSET_PRODUCTION/assets/crowd.glb` — 912 tris, seated spectator
 - Renderer: Godot 4.4.1, Mobile features, 1280x720
-- Latest commit: ebd1c01 — Phase 16 baseline profiler
+- Latest commit: 5be17ed — camera rope collision guard; 05b2f2f graphify graph
 - Phase 16 baseline (run 51989435010): draw_calls=314 vs budget 120, prims=151805,
   nodes=160, video_mem=50.6MB. Next 16 step: cut draw calls in arena_builder (shared materials).
 
@@ -34,10 +34,10 @@ Target: believable AAA-looking boxing game, not a prototype.
 - Phase 01: Jolt physics, mobile renderer, 60 tick.
 
 ## Next actions, in order
+0. **Phase 16: cut arena draw calls (314 vs budget 120) via shared material cache.**
 1. PBR material pass in `boxer_visual.gd` (skin roughness/SSS-ish, glove leather,
    boot metal-free leather, shorts matte) — verify screenshot.
-2. Camera system: gameplay / closeup / punch / arena / ropes modes with smooth blend,
-   raycast so the camera never clips ropes.
+2. ~~Camera rope clip guard~~ done 5be17ed (min lift vs push, ROPE_H + 0.2).
 3. Facial detail: blink + brow via extra head-child meshes and bone motion.
 4. Crowd per-instance variation (different rotations/heights, not one pose).
 5. Lighting: HDRI-less but physically-plausible 3-point + rim, exposure, glow tuning.
