@@ -17,7 +17,9 @@ Target: believable AAA-looking boxing game, not a prototype.
   - `02_ASSET_PRODUCTION/assets/boxer_mh.glb` — 36,972 tris, 53 bones, 12 authored clips
   - `02_ASSET_PRODUCTION/assets/crowd.glb` — 912 tris, seated spectator
 - Renderer: Godot 4.4.1, Mobile features, 1280x720
-- Latest commit: 1f1356e — V5 jump + kick as real fighter states
+- Latest commit: ebd1c01 — Phase 16 baseline profiler
+- Phase 16 baseline (run 51989435010): draw_calls=314 vs budget 120, prims=151805,
+  nodes=160, video_mem=50.6MB. Next 16 step: cut draw calls in arena_builder (shared materials).
 
 ## Done (2026-12-26 cycle)
 - **scrub_clip blend bug fixed**: play(name, 0.05) then seek() left blend weight=0;

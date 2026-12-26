@@ -31,7 +31,7 @@ Full registry: `00_MASTER_CONTROL/PHASE_MANIFEST.md`.
 | 13 Rendering & VFX | `13_RENDERING_AND_VFX/` | Config done | mobile renderer, MSAA |
 | 14 Integration engine | `14_INTEGRATION_ENGINE/` | Active | tagged green builds |
 | 15 Quality assurance | `15_QUALITY_ASSURANCE/` | Active | functional_testing/test_runner.gd (42 pass / 0 fail) |
-| 16 Optimization | `16_OPTIMIZATION/` | Not started | — |
+| 16 Optimization | `16_OPTIMIZATION/` | Baseline profiled | profiling/profiler.gd — 54 tests pass; llvmpipe baseline draw_calls=314 (budget 120), prims=151805, nodes=160, video_mem=50.6MB |
 | 17 Build & release | `17_BUILD_AND_RELEASE/` | Not started | — |
 | 18 Documentation | `18_DOCUMENTATION_AND_MEMORY/` | Active | this file, phase reports |
 
@@ -46,6 +46,11 @@ Full registry: `00_MASTER_CONTROL/PHASE_MANIFEST.md`.
   could start the dodge, so the gate always failed. Now `set_dodge()` starts
   the dodge immediately (commit b85c376).
 - Impact camera: null-tree guard on `create_timer` inside punch callbacks.
+- Phase 16: baseline profiler (`16_OPTIMIZATION/profiling/profiler.gd`) samples engine
+  Performance monitors after 40-frame warmup under xvfb+opengl3 (2026-12-26, run 51989435010).
+  Baseline: fps=2.4 (llvmpipe software rasteriser, not a device number), draw_calls=314
+  (budget 120 -> main gap: per-mesh materials in arena builder), primitives=151805,
+  nodes=160, static_mem=69.5MB, video_mem=50.6MB.
 - Arena/HUD/visual build made explicit and idempotent for headless tests (ceab0f2).
 - 19-phase modular restructure (00-18) with per-phase PHASE.md contracts (commit 3333ea8).
 
