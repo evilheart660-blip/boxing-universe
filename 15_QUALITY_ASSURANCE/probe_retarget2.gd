@@ -1,5 +1,5 @@
 extends SceneTree
-## Probe: variant C — copied player parented to the model, default root_node "..".
+## Probe D: blend vs no-blend when scrubbing.
 
 func _initialize() -> void:
 	await process_frame
@@ -7,28 +7,28 @@ func _initialize() -> void:
 	root.add_child(vis)
 	vis.build()
 	await process_frame
-	var src: AnimationPlayer = vis._src_player
-	var model: Node3D = vis._model
+	var ap: AnimationPlayer = vis._player
 	var skel: Skeleton3D = vis._skel
-	var ap := AnimationPlayer.new()
-	ap.name = "FixPlayer"
-	model.add_child(ap)
-	var lib := AnimationLibrary.new()
-	for cn in src.get_animation_list():
-		lib.add_animation(cn, src.get_animation(cn).duplicate(true))
-	ap.add_animation_library(&"", lib)
-	src.active = false
-	print("PROBE C root_node=", ap.root_node, " resolves=", ap.get_node_or_null(ap.root_node) != null, " root=", ap.get_node_or_null(ap.root_node))
 	var a: Animation = ap.get_animation("punch_jab")
-	var m: Node = ap.get_node_or_null(ap.root_node)
-	for i in min(3, a.get_track_count()):
-		var tp := a.track_get_path(i)
-		print("  C track", i, " path=", tp, " resolves=", m.get_node_or_null(NodePath(str(tp).split(":")[0])) != null)
-	for cn in ["punch_jab", "punch_cross", "idle_guard"]:
-		var an: Animation = ap.get_animation(cn)
-		for ph in [0.0, 0.5, 1.0]:
-			ap.play(cn, 0.05, 1.0)
-			ap.seek(ph * an.length, true)
-			skel.force_update_all_bone_transforms()
-			print("PROBE C ", cn, " phase=", ph, " hand_l=", skel.get_bone_global_pose(skel.find_bone("hand_l")).origin)
+	# D1: no blend
+	ap.play("punch_jab", 0.0, 1.0)
+	ap.seek(0.0, true)
+	skel.force_update_all_bone_transforms()
+	print("PROBE D1 no-blend phase0 hand_l=", skel.get_bone_global_pose(skel.find_bone("hand_l")).origin)
+	ap.seek(0.5 * a.length, true)
+	skel.force_update_all_bone_transforms()
+	print("PROBE D1 no-blend phase.5 hand_l=", skel.get_bone_global_pose(skel.find_bone("hand_l")).origin)
+	# D2: blend 0.05 then seek
+	ap.stop()
+	ap.play("punch_jab", 0.05, 1.0)
+	ap.seek(0.5 * a.length, true)
+	skel.force_update_all_bone_transforms()
+	print("PROBE D2 blend0.05 phase.5 hand_l=", skel.get_bone_global_pose(skel.find_bone("hand_l")).origin)
+	# D3: blend then advance 0.1 s then seek
+	ap.stop()
+	ap.play("punch_jab", 0.05, 1.0)
+	ap.advance(0.1)
+	ap.seek(0.5 * a.length, true)
+	skel.force_update_all_bone_transforms()
+	print("PROBE D3 blend+advance phase.5 hand_l=", skel.get_bone_global_pose(skel.find_bone("hand_l")).origin)
 	quit(0)
