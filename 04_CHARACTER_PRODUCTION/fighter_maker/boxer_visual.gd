@@ -45,6 +45,7 @@ var _built: bool = false
 var _skel: Skeleton3D
 var _model: Node3D
 var _player: AnimationPlayer
+var _src_player: AnimationPlayer   ## the GLB's own player (clips are copied out of it)
 var _mats: Dictionary = {}          # material name -> BaseMaterial3D
 var _bone_idx: Dictionary = {}      # logical or real bone name -> index
 var _rest_global: Dictionary = {}
