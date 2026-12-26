@@ -184,6 +184,45 @@ func test_fight() -> void:
 			seen_attack = true
 	check(seen_attack, "ai_throws_punches")
 
+	# kick: active window lands, blockable by high guard
+	fight.player.state = BxFighter.State.IDLE
+	fight.enemy.state = BxFighter.State.IDLE
+	fight.enemy.global_position = Vector3(0, 0.9, 0.0)
+	fight.player.global_position = Vector3(0, 0.9, 1.4)
+	fight.enemy.health = 100.0
+	fight.enemy.stamina = 100.0
+	fight.enemy.set_guard(true, false)   # high guard blocks kicks at 0.25x
+	var kick_ok := fight.player.start_kick()
+	check(kick_ok, "kick_starts", "state=%s" % fight.player.state)
+	check(fight.player.state == BxFighter.State.KICK, "kick_state_kick", "state=%s" % fight.player.state)
+	for i in range(60):
+		fight.player._physics_process(0.01)
+	check(fight.enemy.health >= 99.0 and fight.enemy.health <= 100.0, "high_guard_blocks_kick", "hp=%s" % fight.enemy.health)
+	# body block does NOT block kick
+	fight.enemy.state = BxFighter.State.IDLE
+	fight.enemy.health = 100.0
+	fight.enemy.set_guard(true, true)
+	kick_ok = fight.player.start_kick()
+	check(kick_ok, "kick_starts2")
+	for i in range(60):
+		fight.player._physics_process(0.01)
+	check(fight.enemy.health < 100.0, "kick_past_body_guard", "hp=%s" % fight.enemy.health)
+
+	# jump: vertical velocity up then down to IDLE
+	fight.player.state = BxFighter.State.IDLE
+	fight.player.stamina = 100.0
+	fight.player.air_y = 0.0
+	var jk := fight.player.start_jump()
+	check(jk, "jump_starts")
+	check(fight.player.state == BxFighter.State.JUMP, "jump_state_jump")
+	var peak_y := fight.player.air_y
+	for i in range(120):
+		fight.player._physics_process(0.01)
+		if fight.player.air_y > peak_y:
+			peak_y = fight.player.air_y
+	check(peak_y > 0.5, "jump_gets_air", "peak=%.2f" % peak_y)
+	check(fight.player.state == BxFighter.State.IDLE, "jump_lands_idle", "state=%s" % fight.player.state)
+
 	# knockdown -> DOWN state -> getup
 	fight.enemy.state = BxFighter.State.IDLE
 	fight.enemy.guard_holding = false

@@ -115,6 +115,8 @@ func _build() -> void:
 	hud.punch_pressed.connect(_on_punch_pressed)
 	hud.guard_changed.connect(_on_guard_changed)
 	hud.dodge_pressed.connect(_on_dodge_pressed)
+	hud.jump_pressed.connect(_on_jump_pressed)
+	hud.kick_pressed.connect(_on_kick_pressed)
 	hud.pause_pressed.connect(_toggle_pause)
 	_build_pause_menu()
 
@@ -225,6 +227,18 @@ func _on_dodge_pressed(dir: int) -> void:
 	player.set_dodge(dir)
 
 
+func _on_jump_pressed() -> void:
+	if phase != "fight" or _paused:
+		return
+	player.start_jump()
+
+
+func _on_kick_pressed() -> void:
+	if phase != "fight" or _paused:
+		return
+	player.start_kick()
+
+
 func _on_punch_landed(_target: BxFighter, _damage: float, blocked: bool, punch_id: String) -> void:
 	var p := BxPunches.get_punch(punch_id)
 	if audio:
@@ -319,6 +333,8 @@ func _update_player_movement(delta: float) -> void:
 		player.velocity.x = 0
 		player.velocity.z = 0
 		return
+	if player.state == BxFighter.State.HURT:
+		return
 	var mv := hud.get_move_input()
 	# camera-relative: up = toward the opponent (-z), right = +x
 	var spd := player.walk_speed
@@ -334,7 +350,7 @@ func _clamp_ring(f: BxFighter) -> void:
 	var lim := BxArena.RING_HALF - 0.45
 	f.position.x = clampf(f.position.x, -lim, lim)
 	f.position.z = clampf(f.position.z, -lim, lim)
-	f.position.y = BxArena.RING_FLOOR_Y
+	f.position.y = BxArena.RING_FLOOR_Y + f.air_y
 	# keep fighters from overlapping
 	if player and enemy:
 		var d := player.global_position - enemy.global_position
@@ -355,7 +371,15 @@ func _animate_visuals(delta: float) -> void:
 	# Procedural animation for boxer body (arm/leg positions from BxBoxerVisual).
 	if p_visual:
 		var moving: float = Vector2(player.velocity.x, player.velocity.z).length() / max(0.1, player.walk_speed)
-		p_visual.animate(_t, clampf(moving, 0.0, 1.0), _punch_phase, _punch_hand, player.guard_holding, player.is_down(), 0.0, player.duck_amount)
+		if player.state == BxFighter.State.JUMP or player.state == BxFighter.State.KICK:
+			# scrubbed directly so the authored jump/kick clip tracks gameplay
+			p_visual.animate(_t, 0.0, 1.0 if player.state == BxFighter.State.KICK else 0.0, 0 if player.state == BxFighter.State.KICK else -1, false, false, 0.0, 0.0)
+			if player.state == BxFighter.State.KICK:
+				p_visual.scrub_clip("kick_front", player.kick_phase)
+			else:
+				p_visual.scrub_clip("jump_air", clampf(player.air_y / 1.1, 0.0, 0.99))
+		else:
+			p_visual.animate(_t, clampf(moving, 0.0, 1.0), _punch_phase, _punch_hand, player.guard_holding, player.is_down(), 0.0, player.duck_amount)
 		p_visual.flash(player.hit_flash)
 		if player.state == BxFighter.State.HURT:
 			p_visual.set_expression("hurt")
@@ -371,7 +395,13 @@ func _animate_visuals(delta: float) -> void:
 			var total: float = enemy.current_punch.get("startup", 0.1) + enemy.current_punch.get("active", 0.06) + enemy.current_punch.get("recovery", 0.2)
 			e_phase = clampf(1.0 - enemy.punch_timer / total, 0.0, 1.0)
 			e_hand = int(enemy.current_punch.get("hand", 0))
-		e_visual.animate(_t, clampf(moving_e, 0.0, 1.0), e_phase, e_hand, enemy.guard_holding, enemy.is_down(), 0.0, enemy.duck_amount)
+		if enemy.state == BxFighter.State.JUMP or enemy.state == BxFighter.State.KICK:
+			if enemy.state == BxFighter.State.KICK:
+				e_visual.scrub_clip("kick_front", enemy.kick_phase)
+			else:
+				e_visual.scrub_clip("jump_air", clampf(enemy.air_y / 1.1, 0.0, 0.99))
+		else:
+			e_visual.animate(_t, clampf(moving_e, 0.0, 1.0), e_phase, e_hand, enemy.guard_holding, enemy.is_down(), 0.0, enemy.duck_amount)
 		e_visual.flash(enemy.hit_flash)
 		e_visual.set_expression("hurt" if enemy.state == BxFighter.State.HURT else "normal")
 
@@ -392,7 +422,7 @@ func _update_camera(delta: float) -> void:
 	elif _cam_mode == "broadcast":
 		target_pos = Vector3(mid.x * 0.4, 5.2, 8.4)
 	cam.position = cam.position.lerp(target_pos, clampf(delta * 2.4, 0.0, 1.0))
-	var look := Vector3(mid.x * 0.6, 1.35, mid.z * 0.3)
+	var look := Vector3(mid.x * 0.6, 1.35 + max(player.air_y, enemy.air_y) * 0.4, mid.z * 0.3)
 	cam.look_at(look, Vector3.UP)
 
 

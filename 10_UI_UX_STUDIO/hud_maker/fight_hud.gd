@@ -6,6 +6,8 @@ extends CanvasLayer
 signal punch_pressed(punch_id: String)
 signal guard_changed(holding: bool, body: bool)
 signal dodge_pressed(dir: int)
+signal jump_pressed
+signal kick_pressed
 signal pause_pressed
 signal hand_toggled(right_hand: bool)
 
@@ -276,6 +278,13 @@ func _build_punches() -> void:
 	var dr := _mk_button(">", Vector2(110, 40), 38, Color(0.4, 0.4, 0.5, 0.5))
 	lc.add_child(dr)
 	dr.pressed.connect(func() -> void: dodge_pressed.emit(1))
+	# jump + kick (real fighter states, wired in fight.gd)
+	var jb := _mk_button("JUMP", Vector2(-10 + 40, 130), 34, Color(0.25, 0.45, 0.8, 0.55))
+	lc.add_child(jb)
+	jb.pressed.connect(func() -> void: jump_pressed.emit())
+	var kb := _mk_button("KICK", Vector2(240, 150), 44, Color(0.8, 0.4, 0.1, 0.6))
+	lc.add_child(kb)
+	kb.pressed.connect(func() -> void: kick_pressed.emit())
 
 
 func _build_misc() -> void:

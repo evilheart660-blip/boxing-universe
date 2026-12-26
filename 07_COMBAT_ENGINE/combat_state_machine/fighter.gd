@@ -7,8 +7,9 @@ signal punch_started(punch_id: String, denied: bool)
 signal punch_hit(target: BxFighter, damage: float, blocked: bool, punch_id: String)
 signal knocked_down
 signal got_up
+signal kick_hit(target: BxFighter, damage: float, blocked: bool)
 
-enum State {IDLE, ATTACK, DODGE, HURT, DOWN, GETUP}
+enum State {IDLE, ATTACK, DODGE, HURT, DOWN, GETUP, JUMP, KICK}
 
 @export var is_player: bool = false
 @export var archetype: String = "balanced"
@@ -34,6 +35,12 @@ var guard_holding: bool = false
 var guard_type: int = 0            ## 0 = high block, 1 = body block
 var guard_stamina_timer: float = 0.0
 var dodge_dir: int = 0             ## -1 left, +1 right, 0 none
+var kick_landed: bool = false
+var kick_phase: float = 0.0
+var kick_timer: float = 0.0
+var jump_velocity: float = 0.0
+var is_airborne: bool = false
+var air_y: float = 0.0              ## extra height above the ring floor while jumping
 var duck_amount: float = 0.0
 var dodge_cooldown: float = 0.0
 var hit_flash: float = 0.0
@@ -55,6 +62,18 @@ const GUARD_DRAIN := 3.0
 const STAMINA_REGEN := 16.0
 const STAMINA_REGEN_GUARD := 5.0
 const STAMINA_REGEN_REST := 24.0
+const KICK_STARTUP := 0.16
+const KICK_ACTIVE := 0.08
+const KICK_RECOVERY := 0.30
+const KICK_REACH := 1.55
+const KICK_DAMAGE := 11.0
+const KICK_STAMINA := 9.0
+const KICK_KNOCKBACK := 0.45
+const KICK_HITSTUN := 0.24
+const JUMP_GRAVITY := 26.0
+const JUMP_VELOCITY := 7.4
+const JUMP_STAMINA := 6.0
+const KICK_HIT_Y := 0.95          ## max height above ring floor at which a kicked target is still hit
 
 var _dodge_origin: Vector3 = Vector3.ZERO
 var _dodge_target: Vector3 = Vector3.ZERO
@@ -88,6 +107,10 @@ func _physics_process(delta: float) -> void:
 			if state_time >= GETUP_TIME:
 				_state(State.IDLE)
 				got_up.emit()
+		State.JUMP:
+			_process_jump(delta)
+		State.KICK:
+			_process_kick(delta)
 	move_and_slide()
 	if state == State.DODGE:
 		# Position is set by _process_dodge(). move_and_slide() may reset it if
@@ -101,7 +124,7 @@ func _update_timers(delta: float) -> void:
 	combo_timer = max(0.0, combo_timer - delta)
 	if combo_timer <= 0.0:
 		combo_count = 0
-	if state != State.ATTACK and state != State.DODGE:
+	if state != State.ATTACK and state != State.DODGE and state != State.KICK:
 		var regen := STAMINA_REGEN
 		if guard_holding:
 			regen = STAMINA_REGEN_GUARD
@@ -109,6 +132,13 @@ func _update_timers(delta: float) -> void:
 			regen = STAMINA_REGEN_REST
 		stamina = min(max_stamina, stamina + regen * delta)
 	duck_amount = move_toward(duck_amount, 0.0, delta * 4.0)
+	# interrupted mid-air (e.g. hit while jumping): let gravity finish the fall
+	if state != State.JUMP and air_y > 0.0:
+		jump_velocity -= JUMP_GRAVITY * delta
+		air_y = max(0.0, air_y + jump_velocity * delta)
+		if air_y <= 0.0:
+			jump_velocity = 0.0
+			is_airborne = false
 
 
 func _state(s: State) -> void:
@@ -164,6 +194,28 @@ func _process_dodge(delta: float) -> void:
 		_state(State.IDLE)
 
 
+func _process_jump(delta: float) -> void:
+	jump_velocity -= JUMP_GRAVITY * delta
+	air_y += jump_velocity * delta
+	if air_y <= 0.0:
+		air_y = 0.0
+		is_airborne = false
+		jump_velocity = 0.0
+		_state(State.IDLE)
+
+
+func _process_kick(delta: float) -> void:
+	# kick total = startup + active + recovery; count down like a punch
+	var total: float = KICK_STARTUP + KICK_ACTIVE + KICK_RECOVERY
+	kick_phase = clampf(1.0 - kick_timer / total, 0.0, 1.0)
+	if kick_timer <= KICK_ACTIVE + KICK_RECOVERY and kick_timer > KICK_RECOVERY and not kick_landed:
+		_try_kick_hit()
+	kick_timer -= delta
+	if kick_timer <= 0.0:
+		kick_landed = false
+		_state(State.IDLE)
+
+
 func _process_down(delta: float) -> void:
 	getup_timer -= delta
 	if getup_timer <= 0.0:
@@ -187,6 +239,80 @@ func start_punch(punch_id: String) -> bool:
 	_state(State.ATTACK)
 	punch_started.emit(punch_id, false)
 	return true
+
+
+## Jump: a real state with vertical velocity, gravity and landing back to IDLE.
+## Costs stamina and cannot start while attacking / dodging / hurt / down.
+func start_jump() -> bool:
+	if state != State.IDLE:
+		return false
+	if stamina < JUMP_STAMINA:
+		return false
+	stamina = max(0.0, stamina - JUMP_STAMINA)
+	guard_holding = false
+	is_airborne = true
+	air_y = 0.01
+	jump_velocity = JUMP_VELOCITY
+	_state(State.JUMP)
+	return true
+
+
+func is_jumping() -> bool:
+	return state == State.JUMP
+
+
+## Kick: own state with startup / active / recovery, reach, damage, stamina.
+## Works from the ground and from the air (a jumping kick keeps its air time).
+func start_kick() -> bool:
+	if state != State.IDLE and state != State.JUMP:
+		return false
+	if stamina < KICK_STAMINA:
+		return false
+	stamina = max(0.0, stamina - KICK_STAMINA)
+	guard_holding = false
+	kick_landed = false
+	kick_timer = KICK_STARTUP + KICK_ACTIVE + KICK_RECOVERY
+	kick_phase = 0.0
+	_state(State.KICK)
+	return true
+
+
+func _try_kick_hit() -> void:
+	if opponent == null or opponent.is_down():
+		return
+	if air_y > KICK_HIT_Y:
+		return
+	var d := opponent.global_position - global_position
+	d.y = 0.0
+	if d.length() > KICK_REACH + reach_bonus:
+		return
+	kick_landed = true
+	var blocked := opponent.receive_kick(self, KICK_DAMAGE * power)
+	kick_hit.emit(opponent, KICK_DAMAGE * power, blocked)
+
+
+func receive_kick(attacker: BxFighter, damage: float) -> bool:
+	if state == State.DOWN or state == State.GETUP:
+		return false
+	if state == State.DODGE:
+		return false
+	if guard_holding and guard_type == 0:
+		# high guard absorbs most of a kick
+		var gd: float = damage * 0.25
+		health = max(0.0, health - gd)
+		stamina = max(0.0, stamina - 4.0)
+		hit_flash = 0.5
+		if health <= 0.0:
+			_knock_down()
+		return true
+	health = max(0.0, health - damage / chin)
+	hit_flash = 1.0
+	stamina = max(0.0, stamina - 4.0)
+	if health <= 0.0:
+		_knock_down()
+	else:
+		_state(State.HURT)
+	return false
 
 
 func set_guard(holding: bool, body: bool = false) -> void:
@@ -281,6 +407,9 @@ func is_down() -> bool:
 
 
 func reset_for_round() -> void:
+	air_y = 0.0
+	is_airborne = false
+	jump_velocity = 0.0
 	health = max_health
 	stamina = max_stamina
 	guard_holding = false

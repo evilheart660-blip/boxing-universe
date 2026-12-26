@@ -145,6 +145,14 @@ func _throw_from_range(dist: float, d: Dictionary) -> void:
 	# accuracy gate
 	if _rng.randf() > d["accuracy"]:
 		pick = "jab" if _rng.randf() < 0.5 else "straight"
+	if pick == "kick":
+		if owner_fighter.start_kick():
+			_avoid["kick"] = _rng.randi_range(3, 5)
+		return
+	if pick == "kick":
+		if owner_fighter.start_kick():
+			_avoid["kick"] = _rng.randi_range(3, 5)
+		return
 	if owner_fighter.start_punch(pick):
 		_avoid[pick] = _rng.randi_range(2, 4)
 		# a combo follows with a short gap
