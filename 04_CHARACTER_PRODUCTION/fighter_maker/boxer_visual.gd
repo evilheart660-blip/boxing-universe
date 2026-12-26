@@ -84,11 +84,54 @@ func build() -> void:
 			_rest_global[alias] = _rest_global[real]
 	_apply_materials(_model)
 	_tint_materials()
-	_player = _find_player(_model)
+	_src_player = _find_player(_model)
+	_build_retargeted_player()
 	if _player != null:
 		_play_clip("idle_guard", 0.0)
 	if _bone_idx.has("head"):
 		head_idx = _find_mesh_attached_to(_model, "FaceDetail")
+
+
+## ---------------------------------------------------------------------------
+## Runtime retarget.
+## The GLB's own AnimationPlayer stores track paths relative to the GLB root
+## ("Human_rig/Skeleton3D:pelvis"), which stop resolving once the model is
+## parented under the fighter. Instead of guessing at blends, we copy every clip
+## into our own AnimationPlayer whose track paths are rebuilt against the
+## Skeleton3D we actually found. Paths then always resolve.
+## ---------------------------------------------------------------------------
+func _build_retargeted_player() -> void:
+	if _src_player == null or _skel == null:
+		_player = _src_player
+		return
+	var skel_path: String = str(get_path_to(_skel))
+	_player = AnimationPlayer.new()
+	_player.name = "RetargetPlayer"
+	# root_node default (".") is this node, so skel_path is correct as built.
+	add_child(_player)
+	var lib := AnimationLibrary.new()
+	var made := 0
+	for clip_name in _src_player.get_animation_list():
+		var src: Animation = _src_player.get_animation(clip_name)
+		if src == null:
+			continue
+		var dst: Animation = src.duplicate(true)
+		for i in dst.get_track_count():
+			var tp: NodePath = dst.track_get_path(i)
+			var txt := str(tp)
+			var colon := txt.rfind(":")
+			if colon < 0:
+				continue
+			var bone := txt.substr(colon + 1)
+			dst.track_set_path(i, NodePath(skel_path + ":" + bone))
+		lib.add_animation(clip_name, dst)
+		made += 1
+	_player.add_animation_library(&"", lib)
+	# the GLB player must not fight ours for the same bones
+	_src_player.active = false
+	if made == 0:
+		push_warning("BxBoxerVisual: retarget produced 0 clips")
+		_player = _src_player
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:
