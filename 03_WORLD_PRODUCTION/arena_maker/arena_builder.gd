@@ -38,6 +38,7 @@ func build() -> void:
 	_build_lighting(pal)
 	_build_crowd(pal)
 	_build_backdrop(pal)
+	_batch_static()
 
 
 func _palette() -> Dictionary:
@@ -365,6 +366,47 @@ func _build_backdrop(pal: Dictionary) -> void:
 	e.fog_density = 0.004
 	env.environment = e
 	add_child(env)
+
+
+## Static batching (Phase 16): merge every direct arena mesh that shares a
+## material into ONE MeshInstance3D per material. Before this, each box / post /
+## rope / light fixture was its own MeshInstance3D with its own surface: 55
+## arena meshes (profile draw_calls=314 vs budget 120). Crowd (MultiMesh) and
+## the named Floor / Canvas nodes (looked up by name in tests) stay separate.
+func _batch_static() -> void:
+	var groups: Dictionary = {}
+	for c in get_children():
+		if not (c is MeshInstance3D) or c is MultiMeshInstance3D:
+			continue
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or mi.material_override == null:
+			continue
+		if mi.name == "Floor" or mi.name == "Canvas":
+			continue
+		var key := mi.material_override.get_instance_id()
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(mi)
+	var n := 0
+	for key in groups:
+		var list: Array = groups[key]
+		if list.size() < 2:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for mi in list:
+			var xf: Transform3D = mi.transform
+			for surf in mi.mesh.get_surface_count():
+				st.append_from(mi.mesh, surf, xf)
+		var merged := MeshInstance3D.new()
+		merged.name = "Batch%d" % n
+		merged.mesh = st.commit()
+		merged.material_override = list[0].material_override
+		add_child(merged)
+		for mi in list:
+			remove_child(mi)
+			mi.queue_free()
+		n += 1
 
 
 func _process(delta: float) -> void:
