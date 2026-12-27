@@ -238,7 +238,7 @@ func _build_lighting(pal: Dictionary) -> void:
 		l.spot_range = 18.0
 		l.spot_angle = 42.0
 		l.spot_attenuation = 0.9
-		l.shadow_enabled = i < 2
+		l.shadow_enabled = i < 1      # single key shadow (Phase 16 draw-call budget)
 		add_child(l)
 		_spotlights.append(l)
 	var fill := OmniLight3D.new()
@@ -402,6 +402,9 @@ func _batch_static() -> void:
 		merged.name = "Batch%d" % n
 		merged.mesh = st.commit()
 		merged.material_override = list[0].material_override
+		# merged props are flat geometry; casting them into both shadow maps
+		# doubled their draw-call cost for no visible gain.
+		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(merged)
 		for mi in list:
 			remove_child(mi)
