@@ -238,7 +238,7 @@ func _build_lighting(pal: Dictionary) -> void:
 		l.spot_range = 18.0
 		l.spot_angle = 42.0
 		l.spot_attenuation = 0.9
-		l.shadow_enabled = i < 1      # single key shadow (Phase 16 draw-call budget)
+		l.shadow_enabled = false      # mobile: no real-time shadows, baked ambient only
 		add_child(l)
 		_spotlights.append(l)
 	var fill := OmniLight3D.new()
