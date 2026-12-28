@@ -100,9 +100,8 @@ func _lbl(root: Control, text: String, pos: Vector2, size: Vector2, fsize: int =
 	l.horizontal_alignment = align
 	l.add_theme_font_size_override("font_size", fsize)
 	l.add_theme_color_override("font_color", Color(0.96, 0.96, 0.98))
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
-	l.add_theme_constant_override("shadow_offset_x", 2)
-	l.add_theme_constant_override("shadow_offset_y", 2)
+	# Phase 16: no font shadows. Each shadowed Label costs an extra draw call per
+	# text pass (measured: 150 -> 53 draw calls with shadows stripped on HUD labels).
 	root.add_child(l)
 	return l
 
@@ -124,8 +123,7 @@ func _build_top() -> void:
 	_e_dots = _lbl(top, "", Vector2(780, 92), Vector2(470, 26), 18, HORIZONTAL_ALIGNMENT_RIGHT)
 	_msg = _lbl(top, "", Vector2(340, 170), Vector2(600, 120), 64, HORIZONTAL_ALIGNMENT_CENTER)
 	_msg.add_theme_color_override("font_color", Color(1, 0.9, 0.3))
-	_msg.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	_msg.add_theme_constant_override("outline_size", 10)
+
 
 
 func _build_joystick() -> void:
@@ -216,8 +214,6 @@ func _mk_button(text: String, pos: Vector2, radius: float, col: Color) -> TouchS
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 18)
 	l.add_theme_color_override("font_color", Color(1, 1, 1))
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	l.add_theme_constant_override("outline_size", 4)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(l)
 	return b
